@@ -30,6 +30,10 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Run sample plan
         run: python -m pfin --plan examples/sample_plan.json --format json --output /tmp/pfin-report.json
+      - name: Run advanced planning sample
+        run: python -m pfin.planning_cli --input examples/advanced_plan.json --output /tmp/pfin-advanced-report.json
+      - name: Check Python bytecode
+        run: python -m compileall -q pfin tests
 
   browser:
     name: Browser simulation tests
@@ -40,6 +44,10 @@ jobs:
         with:
           node-version: "22"
       - run: npm test
+      - name: Check browser application syntax
+        run: |
+          node --check web/app.js
+          node --check web/planning.js
 
   cpp:
     name: C++17 build and tests
