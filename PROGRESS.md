@@ -26,6 +26,24 @@
 12. `e75866e` — `feat: add retirement drawdown simulation to browser engine`
 13. `8718246` — `feat: integrate retirement withdrawal stress lab into dashboard`
 14. `4ae0c7e` — `fix: deduplicate retirement planner module import`
+15. `e9261ae` — README advanced usage and model assumptions
+16. `b03e44f` — Changelog 1.1.0
+17. `38a18a4` — PLAN advanced definition of done
+18. `df7be0e` — Package version 1.1.0
+19. `d350035` — Advanced sample includes retirement scenario
+20. `db96973` — Advanced CLI retirement test
+21. `57d5c9c` — Advanced CLI, compile and JavaScript syntax checks in CI
+22. `b219c9b` — Advanced implementation progress record
+23. `5093865` — Retirement horizon boundary test (Python)
+24. `760233b` — Retirement horizon boundary test (JavaScript)
+
+8. `39b54cc` — `feat: add advanced goal liquidity and debt planning tools`
+9. `5890958` — `feat: add browser goal emergency and debt planning calculators`
+10. `3229f94` — `feat: expose advanced planning tools through JSON CLI`
+11. `69e6182` — `feat: add retirement drawdown sustainability simulation`
+12. `e75866e` — `feat: add retirement drawdown simulation to browser engine`
+13. `8718246` — `feat: integrate retirement withdrawal stress lab into dashboard`
+14. `4ae0c7e` — `fix: deduplicate retirement planner module import`
 15. `57d5c9c` — `ci: validate advanced CLI and browser application syntax`
 
 
@@ -41,6 +59,16 @@ The changes above were pushed to `main` as fast-forward updates. No force push o
 - Added GitHub Actions CI for Python, Node.js and C++17.
 - Added manual GitHub Pages deployment workflow, Dependabot configuration, security guidance, `.env.example` and expanded `.gitignore`.
 - Completed README, changelog, plan and progress documentation.
+- Added deterministic goal contribution solving with a level month-end contribution benchmark.
+- Added emergency reserve target, expense coverage, reserve gap and time-to-target.
+- Added avalanche and snowball debt schedules, interest totals, payoff timing and negative-amortization validation.
+- Added a JSON advanced planning CLI and combined sample plan.
+- Added retirement withdrawal simulation with inflation step-ups, survival/depletion probability, depletion timing and annual percentile summaries.
+- Added conservative/base/higher-return sensitivity analysis to the browser dashboard.
+- Integrated all advanced tools into the dashboard and JSON report export.
+- Expanded Python and browser regression coverage, including the exact final withdrawal horizon boundary.
+- Updated README, changelog, package metadata and delivery checklist for version 1.1.0.
+
 - Added deterministic goal-contribution solving using month-end contributions, returns and fees.
 - Added emergency reserve target, current expense coverage, funding gap and months-to-target calculations.
 - Added avalanche and snowball payoff engines with month-by-month schedules, total interest, payoff timing and negative-amortization validation.
@@ -54,6 +82,12 @@ The changes above were pushed to `main` as fast-forward updates. No force push o
 ## Advanced development verification
 
 The advanced code, sample plan and CI enhancements are committed to `main`. Run [51502761635](https://github.com/ATULPANDEYIITR/PFIN_Personal_Financial_Planning_and_Simulation_Platform/actions/runs/51502761635) for workflow commit `57d5c9c` was queued at the latest inspection. Its result is pending; a queued or cancelled run is not counted as a pass.
+
+## Advanced CI status
+
+- Run [51502896626](https://github.com/ATULPANDEYIITR/PFIN_Personal_Financial_Planning_and_Simulation_Platform/actions/runs/51502896626) targets the latest advanced test commit `760233b`. At the last check, the C++17 build and CTest job passed; Python and browser test jobs remained queued. The overall run had not completed, so the advanced CI result remains pending.
+- Earlier advanced runs were cancelled by subsequent fast-forward pushes under the workflow's concurrency policy. They are not counted as passes.
+- The CI workflow now also runs the advanced planning CLI sample, Python bytecode compilation and browser module syntax checks.
 
 ## Verification
 
