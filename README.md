@@ -11,7 +11,12 @@ PFIN is a dependency-free planning workspace for exploring long-term savings goa
 - **Goal probability:** estimate the share of simulated paths that finish at or above the entered nominal target.
 - **Inflation-aware view:** compare the median ending balance with its purchasing-power equivalent in today's money.
 - **Privacy-first operation:** browser calculations require no account, API or backend. Optional saved assumptions stay in the browser's local storage.
-- **Portable Python CLI:** run simulations from JSON and write machine-readable reports.
+- **Portable Python CLI:** run savings simulations from JSON and write machine-readable reports.
+- **Goal contribution benchmark:** solve for a level month-end contribution under user-specified growth and fee assumptions.
+- **Emergency reserve runway:** calculate a target reserve, current expense coverage and contribution months to target.
+- **Debt payoff comparison:** compare avalanche and snowball strategies using the same monthly payment budget; minimums are paid before priority payments.
+- **Retirement drawdown stress test:** estimate portfolio survival and depletion timing under simulated monthly returns and inflation-stepped withdrawals.
+- **Return sensitivity lab:** compare conservative, base and higher-return cases using the same seed and other assumptions.
 - **C++17 reference calculator:** evaluate a deterministic contribution-and-growth scenario.
 - **Automated quality checks:** Python unit/CLI tests, JavaScript tests and CMake/CTest checks run in GitHub Actions.
 
@@ -24,17 +29,26 @@ PFIN is a dependency-free planning workspace for exploring long-term savings goa
 │   └── workflows/
 │       ├── ci.yml
 │       └── pages.yml
-├── examples/sample_plan.json
+├── examples/
+│   ├── advanced_plan.json
+│   └── sample_plan.json
 ├── pfin/
 │   ├── __init__.py
 │   ├── __main__.py
 │   ├── cli.py
 │   ├── models.py
+│   ├── planning.py
+│   ├── planning_cli.py
 │   └── simulator.py
-├── tests/test_simulation.py
+├── tests/
+│   ├── test_planning.py
+│   ├── test_planning_cli.py
+│   └── test_simulation.py
 ├── web/
 │   ├── app.js
 │   ├── index.html
+│   ├── planning.js
+│   ├── planning.test.js
 │   ├── simulation.js
 │   ├── simulation.test.js
 │   └── styles.css
@@ -90,6 +104,31 @@ The `main.py` file remains as a compatible entry point:
 python main.py --plan examples/sample_plan.json
 ```
 
+### Advanced planning calculators
+
+Run the goal, emergency-reserve, debt payoff and retirement tools from one JSON file:
+
+```bash
+python -m pfin.planning_cli --input examples/advanced_plan.json
+```
+
+Write the combined advanced report to a file:
+
+```bash
+python -m pfin.planning_cli --input examples/advanced_plan.json --output advanced-report.json
+```
+
+The advanced plan accepts optional `goal`, `emergency_fund`, `debts` and `retirement` objects. See [`examples/advanced_plan.json`](examples/advanced_plan.json) for a complete example. Each calculator can also be used directly from Python:
+
+```python
+from pfin import (
+    calculate_emergency_fund,
+    compare_debt_payoff,
+    required_monthly_contribution,
+    simulate_retirement_drawdown,
+)
+```
+
 ### C++17 deterministic calculator
 
 ```bash
@@ -137,6 +176,14 @@ A normal-return model is a simplification. It does not capture fat tails, volati
 
 The Python CLI and browser app use different seeded pseudo-random number generators; same-input results are reproducible within each implementation but are not expected to match each other path-for-path.
 
+### Advanced calculator assumptions
+
+- **Goal contribution:** uses a level month-end contribution, an annual effective return converted to a monthly factor and an annual fee factor. It excludes return volatility and is a deterministic benchmark only.
+- **Emergency reserve:** multiplies essential monthly expenses by the chosen coverage months. The time-to-target estimate assumes a constant monthly allocation and no reserve withdrawals or interest.
+- **Debt payoff:** accrues monthly interest, pays each active debt's minimum first, then applies the remaining fixed monthly budget by the selected priority. Avalanche sorts by highest APR; snowball sorts by lowest current balance. The modeled minimum must exceed first-month interest to avoid negative amortization. Actual lender fees, changing rates and contractual minimum rules are not modeled.
+- **Retirement drawdown:** applies a sampled monthly return and fee factor before taking the month-end withdrawal. The first-year withdrawal grows once each year by the entered inflation assumption. A path is depleted when it cannot fund a full scheduled withdrawal. Survival means all withdrawals across the selected horizon were fully funded in that path.
+- **Scenario lab:** changes only annual return by -2 or +2 percentage points (bounded to the supported rate range); volatility, fees, contributions and random seed remain unchanged.
+
 ## Testing
 
 Run all available local checks:
@@ -155,8 +202,9 @@ GitHub Actions runs these checks on pushes to `main`, pull requests targeting `m
 
 - `pfin/models.py` validates the user-provided financial plan and rejects unknown fields, booleans-as-numbers, non-finite values and out-of-range assumptions.
 - `pfin/simulator.py` runs seeded monthly Monte Carlo paths and builds annual percentile summaries.
-- `pfin/cli.py` exposes the simulation through a JSON-driven command-line interface.
-- `web/` is a static browser application with no framework or build step. Calculation logic is isolated in `web/simulation.js` for direct tests.
+- `pfin/planning.py` provides the goal contribution, emergency reserve, debt repayment and retirement drawdown calculators.
+- `pfin/cli.py` runs the savings simulator; `pfin/planning_cli.py` exposes the advanced planning calculators through JSON.
+- `web/` is a static browser application with no framework or build step. Calculation logic is isolated in `web/simulation.js` and `web/planning.js` for direct tests.
 - `main.cpp` is an independently usable C++17 deterministic calculator, not a binding to the Python engine.
 
 ## Privacy and security
