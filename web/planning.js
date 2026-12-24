@@ -199,3 +199,133 @@ export function compareDebtPayoff(debts, extraMonthlyPayment = 0, monthsLimit = 
     fasterStrategy,
   };
 }
+
+
+function retirementRandomGenerator(seed) {
+  let state = seed >>> 0;
+  return function random() {
+    state += 0x6D2B79F5;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function retirementNormalGenerator(random) {
+  let spare = null;
+  return function normal() {
+    if (spare !== null) {
+      const value = spare;
+      spare = null;
+      return value;
+    }
+    let first = 0;
+    while (first === 0) first = random();
+    const second = random();
+    const magnitude = Math.sqrt(-2 * Math.log(first));
+    const angle = 2 * Math.PI * second;
+    spare = magnitude * Math.sin(angle);
+    return magnitude * Math.cos(angle);
+  };
+}
+
+function retirementQuantile(sortedValues, probability) {
+  const position = (sortedValues.length - 1) * probability;
+  const lower = Math.floor(position);
+  const upper = Math.ceil(position);
+  if (lower === upper) return sortedValues[lower];
+  const fraction = position - lower;
+  return sortedValues[lower] * (1 - fraction) + sortedValues[upper] * fraction;
+}
+
+export function simulateRetirementDrawdown({
+  initialPortfolio,
+  monthlyWithdrawal,
+  years,
+  annualReturn,
+  annualVolatility = 0.10,
+  annualInflation = 0.04,
+  annualFee = 0.005,
+  simulations = 2000,
+  seed = 42,
+}) {
+  const initial = finiteNonnegative("initialPortfolio", initialPortfolio);
+  const withdrawal = finiteNonnegative("monthlyWithdrawal", monthlyWithdrawal);
+  const annual = rate("annualReturn", annualReturn, -0.95, 1);
+  const volatility = rate("annualVolatility", annualVolatility, 0, 1);
+  const inflation = rate("annualInflation", annualInflation, 0, 0.5);
+  const fee = rate("annualFee", annualFee, 0, 0.1);
+  if (!Number.isInteger(years) || years < 1 || years > 60) throw new Error("years must be a whole number between 1 and 60.");
+  if (!Number.isInteger(simulations) || simulations < 100 || simulations > 50000) {
+    throw new Error("simulations must be a whole number between 100 and 50000.");
+  }
+  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) {
+    throw new Error("seed must be a whole number between 0 and 4294967295.");
+  }
+
+  const random = retirementRandomGenerator(seed);
+  const normal = retirementNormalGenerator(random);
+  const monthlyMean = (1 + annual) ** (1 / 12) - 1;
+  const monthlyVolatility = volatility / Math.sqrt(12);
+  const monthlyFeeFactor = (1 - fee) ** (1 / 12);
+  const checkpoints = Array.from({ length: years }, () => []);
+  const endingBalances = [];
+  const depletionMonths = [];
+  const months = years * 12;
+
+  for (let path = 0; path < simulations; path += 1) {
+    let balance = initial;
+    let depletionMonth = null;
+    for (let month = 1; month <= months; month += 1) {
+      const sampledReturn = Math.max(-0.95, monthlyMean + (monthlyVolatility ? monthlyVolatility * normal() : 0));
+      balance *= (1 + sampledReturn) * monthlyFeeFactor;
+      const scheduledWithdrawal = withdrawal * ((1 + inflation) ** Math.floor((month - 1) / 12));
+      if (balance + 1e-10 < scheduledWithdrawal) {
+        balance = 0;
+        if (depletionMonth === null) depletionMonth = month;
+      } else {
+        balance = Math.max(0, balance - scheduledWithdrawal);
+      }
+      if (!Number.isFinite(balance) || balance > MAX_MONEY * 1000) {
+        throw new Error("Retirement projection exceeded the supported numeric range.");
+      }
+      if (month % 12 === 0) checkpoints[Math.floor(month / 12)].push(balance);
+    }
+    if (depletionMonth !== null) depletionMonths.push(depletionMonth);
+    endingBalances.push(balance);
+  }
+
+  endingBalances.sort((a, b) => a - b);
+  depletionMonths.sort((a, b) => a - b);
+  const projections = checkpoints.map((values, index) => {
+    values.sort((a, b) => a - b);
+    return {
+      year: index + 1,
+      percentile10: retirementQuantile(values, 0.1),
+      median: retirementQuantile(values, 0.5),
+      percentile90: retirementQuantile(values, 0.9),
+    };
+  });
+  return {
+    assumptions: {
+      initialPortfolio: initial,
+      monthlyWithdrawal: withdrawal,
+      years,
+      annualReturn: annual,
+      annualVolatility: volatility,
+      annualInflation: inflation,
+      annualFee: fee,
+      simulations,
+      seed,
+    },
+    survivalProbability: (simulations - depletionMonths.length) / simulations,
+    depletionProbability: depletionMonths.length / simulations,
+    medianDepletionMonth: depletionMonths.length ? retirementQuantile(depletionMonths, 0.5) : null,
+    finalMean: endingBalances.reduce((sum, value) => sum + value / endingBalances.length, 0),
+    finalMedian: retirementQuantile(endingBalances, 0.5),
+    finalPercentile10: retirementQuantile(endingBalances, 0.1),
+    finalPercentile90: retirementQuantile(endingBalances, 0.9),
+    projections,
+  };
+}

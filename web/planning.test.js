@@ -4,6 +4,7 @@ import {
   calculateEmergencyFund,
   compareDebtPayoff,
   requiredMonthlyContribution,
+  simulateRetirementDrawdown,
 } from "./planning.js";
 
 const sampleDebts = [
@@ -97,6 +98,56 @@ test("debt names are unique and input count is bounded", () => {
     { name: "card", balance: 20000, annualRate: 0.1, minimumPayment: 1000 },
   ]), /unique/);
   assert.throws(() => compareDebtPayoff([]), /between 1 and 20/);
+});
+
+
+test("retirement simulator preserves a no-withdrawal portfolio", () => {
+  const result = simulateRetirementDrawdown({
+    initialPortfolio: 100000, monthlyWithdrawal: 0, years: 2,
+    annualReturn: 0, annualVolatility: 0, annualFee: 0, annualInflation: 0, simulations: 100,
+  });
+  assert.equal(result.survivalProbability, 1);
+  assert.equal(result.finalMedian, 100000);
+});
+
+test("retirement simulator identifies an unaffordable withdrawal", () => {
+  const result = simulateRetirementDrawdown({
+    initialPortfolio: 1000, monthlyWithdrawal: 200, years: 1,
+    annualReturn: 0, annualVolatility: 0, annualFee: 0, annualInflation: 0, simulations: 100,
+  });
+  assert.equal(result.survivalProbability, 0);
+  assert.equal(result.depletionProbability, 1);
+  assert.equal(result.medianDepletionMonth, 6);
+});
+
+test("inflation increases withdrawals and can accelerate depletion", () => {
+  const common = {
+    initialPortfolio: 13100, monthlyWithdrawal: 1000, years: 2,
+    annualReturn: 0, annualVolatility: 0, annualFee: 0, simulations: 100,
+  };
+  const flat = simulateRetirementDrawdown({ ...common, annualInflation: 0 });
+  const inflated = simulateRetirementDrawdown({ ...common, annualInflation: 0.12 });
+  assert.ok(inflated.medianDepletionMonth < flat.medianDepletionMonth);
+});
+
+test("retirement results are reproducible for a fixed seed", () => {
+  const assumptions = {
+    initialPortfolio: 1000000, monthlyWithdrawal: 8000, years: 5,
+    annualReturn: 0.06, annualVolatility: 0.12, simulations: 200, seed: 17,
+  };
+  assert.deepEqual(
+    simulateRetirementDrawdown(assumptions),
+    simulateRetirementDrawdown(assumptions),
+  );
+});
+
+test("retirement simulator rejects invalid input bounds", () => {
+  assert.throws(() => simulateRetirementDrawdown({
+    initialPortfolio: 100000, monthlyWithdrawal: 1000, years: 0, annualReturn: 0.05,
+  }), /years/);
+  assert.throws(() => simulateRetirementDrawdown({
+    initialPortfolio: 100000, monthlyWithdrawal: 1000, years: 1, annualReturn: 0.05, simulations: 50,
+  }), /simulations/);
 });
 
 test("both payoff strategies respect a configured simulation cap", () => {
