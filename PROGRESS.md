@@ -40,7 +40,9 @@ Local checks on the completed application source passed:
 - Sample CLI JSON report: 15 annual checkpoints and valid goal-probability range.
 - Source/documentation secret-pattern scan: passed across 26 files.
 
-Remote CI was triggered by the workflow commit. At the last inspection the CI run was queued; the final status must be read from GitHub Actions before treating remote checks as passed.
+GitHub Actions verification:
+- Run [51500149817](https://github.com/ATULPANDEYIITR/PFIN_Personal_Financial_Planning_and_Simulation_Platform/actions/runs/51500149817) for commit `ff992b4` completed successfully. Python tests, browser simulation tests and C++17 build/CTest jobs all passed.
+- Run [51500318196](https://github.com/ATULPANDEYIITR/PFIN_Personal_Financial_Planning_and_Simulation_Platform/actions/runs/51500318196) for documentation commit `6317f06` was queued at the last inspection on 2026-12-24. Its result is pending; a queued run is neither a pass nor a failure.
 
 ## Blockers and limitations
 
