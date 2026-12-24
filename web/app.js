@@ -1,4 +1,9 @@
 import { DEFAULT_PLAN, runSimulation } from "./simulation.js";
+import {
+  calculateEmergencyFund,
+  compareDebtPayoff,
+  requiredMonthlyContribution,
+} from "./planning.js";
 
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 0,
@@ -12,6 +17,7 @@ const saveButton = document.querySelector("#save-plan");
 const exportButton = document.querySelector("#export-report");
 const tableBody = document.querySelector("#projection-rows");
 let latestResult = null;
+let advancedResults = {};
 
 function readPlan() {
   const data = new FormData(form);
@@ -32,9 +38,9 @@ function populate(plan) {
   }
 }
 
-function setStatus(message, kind = "info") {
-  status.textContent = message;
-  status.dataset.kind = kind;
+function setStatus(element, message, kind = "info") {
+  element.textContent = message;
+  element.dataset.kind = kind;
 }
 
 function drawChart(projections) {
@@ -75,6 +81,69 @@ function drawChart(projections) {
   });
 }
 
+function renderAdvancedResults(plan) {
+  const goal = requiredMonthlyContribution({
+    targetAmount: plan.targetAmount,
+    initialBalance: plan.initialBalance,
+    years: plan.years,
+    annualReturn: plan.annualReturn,
+    annualFee: plan.annualFee,
+    currentMonthlyContribution: plan.monthlyContribution,
+  });
+  document.querySelector("#required-contribution").textContent = currency.format(goal.requiredMonthlyContribution);
+  document.querySelector("#contribution-gap").textContent = currency.format(goal.monthlyContributionGap);
+  document.querySelector("#current-contribution-value").textContent = currency.format(goal.projectedValueWithCurrentContribution);
+  setStatus(document.querySelector("#goal-planner-status"),
+    "Deterministic benchmark using the current return and fee assumptions. It does not include return volatility.", "info");
+
+  const scenarioCases = [
+    { name: "Conservative", rate: Math.max(-0.949, plan.annualReturn - 0.02) },
+    { name: "Base case", rate: plan.annualReturn },
+    { name: "Higher return", rate: Math.min(1, plan.annualReturn + 0.02) },
+  ];
+  const scenarios = scenarioCases.map((scenario) => {
+    const result = runSimulation({ ...plan, annual_return: undefined });
+    return result;
+  });
+  // Run each case separately so all assumptions except the return remain unchanged.
+  const scenarioResults = scenarioCases.map((scenario) => {
+    const result = runSimulation({
+      monthlyIncome: plan.monthlyIncome,
+      monthlyExpenses: plan.monthlyExpenses,
+      initialBalance: plan.initialBalance,
+      monthlyContribution: plan.monthlyContribution,
+      targetAmount: plan.targetAmount,
+      years: plan.years,
+      annualReturn: scenario.rate,
+      annualVolatility: plan.annualVolatility,
+      annualInflation: plan.annualInflation,
+      annualFee: plan.annualFee,
+      simulations: plan.simulations,
+      seed: plan.seed,
+    });
+    return { name: scenario.name, annualReturn: scenario.rate, ...result };
+  });
+  const body = document.querySelector("#scenario-rows");
+  body.replaceChildren();
+  for (const scenario of scenarioResults) {
+    const row = document.createElement("tr");
+    const values = [
+      scenario.name,
+      `${number.format(scenario.annualReturn * 100)}%`,
+      currency.format(scenario.finalMedian),
+      `${number.format(scenario.goalProbability * 100)}%`,
+    ];
+    for (const value of values) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.append(cell);
+    }
+    body.append(row);
+  }
+  advancedResults.goalContribution = goal;
+  advancedResults.scenarios = scenarioResults.map(({ projections, ...summary }) => summary);
+}
+
 function renderResult(result, plan) {
   latestResult = { assumptions: plan, ...result };
   exportButton.disabled = false;
@@ -96,7 +165,8 @@ function renderResult(result, plan) {
     tableBody.append(tr);
   }
   drawChart(result.projections);
-  setStatus("Simulation complete. Results are calculated in this browser.", "success");
+  renderAdvancedResults(plan);
+  setStatus(status, "Simulation complete. Results are calculated in this browser.", "success");
 }
 
 function runFromForm() {
@@ -104,9 +174,79 @@ function runFromForm() {
   exportButton.disabled = true;
   try {
     const plan = readPlan();
-    renderResult(runSimulation(plan), plan);
+    const result = runSimulation(plan);
+    renderResult(result, plan);
   } catch (error) {
-    setStatus(error.message || "The plan could not be simulated.", "error");
+    setStatus(status, error.message || "The plan could not be simulated.", "error");
+  }
+}
+
+function runEmergencyPlanner() {
+  const output = document.querySelector("#emergency-status");
+  try {
+    const result = calculateEmergencyFund({
+      monthlyEssentialExpenses: Number(document.querySelector("#emergency-expenses").value),
+      currentReserve: Number(document.querySelector("#emergency-reserve").value),
+      targetMonths: Number(document.querySelector("#emergency-months").value),
+      monthlyContribution: Number(document.querySelector("#emergency-contribution").value),
+    });
+    document.querySelector("#emergency-target").textContent = currency.format(result.targetAmount);
+    document.querySelector("#emergency-gap").textContent = currency.format(result.reserveGap);
+    document.querySelector("#emergency-coverage").textContent = result.coverageMonths === null
+      ? "Not applicable" : `${number.format(result.coverageMonths)} months`;
+    document.querySelector("#emergency-timeline").textContent = result.monthsToTarget === null
+      ? "No allocation" : result.monthsToTarget === 0 ? "Target met" : `${result.monthsToTarget} months`;
+    advancedResults.emergencyFund = result;
+    setStatus(output, "Reserve target and runway calculated from the assumptions entered.", "success");
+  } catch (error) {
+    setStatus(output, error.message, "error");
+  }
+}
+
+function runDebtPlanner() {
+  const output = document.querySelector("#debt-status");
+  try {
+    const debts = [
+      { prefix: "one", name: "debt-one-name", balance: "debt-one-balance", rate: "debt-one-rate", minimum: "debt-one-minimum" },
+      { prefix: "two", name: "debt-two-name", balance: "debt-two-balance", rate: "debt-two-rate", minimum: "debt-two-minimum" },
+      { prefix: "three", name: "debt-three-name", balance: "debt-three-balance", rate: "debt-three-rate", minimum: "debt-three-minimum" },
+    ].map((fields) => ({
+      name: document.getElementById(fields.name).value,
+      balance: Number(document.getElementById(fields.balance).value),
+      annualRate: Number(document.getElementById(fields.rate).value) / 100,
+      minimumPayment: Number(document.getElementById(fields.minimum).value),
+    }));
+    const result = compareDebtPayoff(debts, Number(document.querySelector("#debt-extra").value));
+    const body = document.querySelector("#debt-rows");
+    body.replaceChildren();
+    for (const method of [result.avalanche, result.snowball]) {
+      const row = document.createElement("tr");
+      const priority = method.strategy === "avalanche"
+        ? [...debts].sort((a, b) => b.annualRate - a.annualRate).map((debt) => debt.name)
+        : [...debts].sort((a, b) => a.balance - b.balance).map((debt) => debt.name);
+      const values = [
+        method.strategy === "avalanche" ? "Avalanche · highest rate first" : "Snowball · smallest balance first",
+        method.debtFree ? `${method.monthsToDebtFree} months` : "Not within 600 months",
+        currency.format(method.totalInterest),
+        priority.join(" → "),
+      ];
+      for (const value of values) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.append(cell);
+      }
+      body.append(row);
+    }
+    advancedResults.debtPayoff = result;
+    const difference = result.interestDifference;
+    const message = difference > 0.005
+      ? `With these inputs, avalanche incurs ${currency.format(difference)} less interest.`
+      : difference < -0.005
+        ? `With these inputs, snowball incurs ${currency.format(Math.abs(difference))} less interest.`
+        : "Both strategies have effectively equal modeled interest costs.";
+    setStatus(output, message, "success");
+  } catch (error) {
+    setStatus(output, error.message, "error");
   }
 }
 
@@ -124,9 +264,9 @@ resetButton.addEventListener("click", () => {
   populate(DEFAULT_PLAN);
   try {
     localStorage.removeItem("pfin-plan-v1");
-    setStatus("Sample assumptions restored. Saved browser data cleared.", "info");
+    setStatus(status, "Sample assumptions restored. Saved browser data cleared.", "info");
   } catch {
-    setStatus("Sample assumptions restored. Browser storage is unavailable.", "info");
+    setStatus(status, "Sample assumptions restored. Browser storage is unavailable.", "info");
   }
   runFromForm();
 });
@@ -136,23 +276,30 @@ saveButton.addEventListener("click", () => {
     const plan = readPlan();
     runSimulation(plan);
     localStorage.setItem("pfin-plan-v1", JSON.stringify(plan));
-    setStatus("Plan saved on this device only.", "success");
+    setStatus(status, "Plan saved on this device only.", "success");
   } catch (error) {
-    setStatus(error.message, "error");
+    setStatus(status, error.message, "error");
   }
 });
 
+document.querySelector("#calculate-emergency").addEventListener("click", runEmergencyPlanner);
+document.querySelector("#calculate-debt").addEventListener("click", runDebtPlanner);
+
 exportButton.addEventListener("click", () => {
   if (!latestResult) return;
-  const payload = { generatedAt: new Date().toISOString(), ...latestResult };
+  const payload = {
+    generatedAt: new Date().toISOString(),
+    ...latestResult,
+    advanced: advancedResults,
+  };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "pfin-simulation-report.json";
+  link.download = "pfin-advanced-planning-report.json";
   link.click();
   URL.revokeObjectURL(url);
-  setStatus("Simulation report exported as JSON.", "success");
+  setStatus(status, "Advanced planning report exported as JSON.", "success");
 });
 
 try {
@@ -162,3 +309,5 @@ try {
   populate(DEFAULT_PLAN);
 }
 runFromForm();
+runEmergencyPlanner();
+runDebtPlanner();

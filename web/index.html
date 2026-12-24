@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
-  <meta name="description" content="A private, transparent personal savings and goal simulation workspace.">
+  <meta name="description" content="A private, transparent personal financial planning and scenario simulation workspace.">
   <title>PFIN | Personal Financial Planning</title>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
@@ -29,7 +29,7 @@
         <div class="hero-side-line"></div>
         <p class="eyebrow">YOUR PLAN, YOUR ASSUMPTIONS</p>
         <strong>01 <span>/</span> Model</strong>
-        <strong>02 <span>/</span> Simulate</strong>
+        <strong>02 <span>/</span> Stress-test</strong>
         <strong>03 <span>/</span> Review</strong>
       </div>
     </section>
@@ -120,9 +120,91 @@
       </section>
     </div>
 
+    <section class="advanced-section" aria-labelledby="advanced-title">
+      <div class="advanced-heading">
+        <div><p class="eyebrow">05 / ADVANCED PLANNING</p><h2 id="advanced-title">Stress-test the decisions around your plan.</h2></div>
+        <p>Use the same assumptions to explore contribution requirements, cash reserves and debt repayment paths.</p>
+      </div>
+
+      <div class="advanced-grid">
+        <section class="panel advanced-panel goal-panel" aria-labelledby="goal-planner-title">
+          <div class="panel-heading"><div><p class="eyebrow">GOAL ENGINE</p><h3 id="goal-planner-title">Required contribution benchmark</h3></div><span class="panel-icon">01</span></div>
+          <p class="advanced-intro">Calculates the constant month-end contribution that reaches your target under the current return and fee assumptions. It is a deterministic benchmark, not a probability estimate.</p>
+          <div class="advanced-results">
+            <article><span>Required monthly contribution</span><strong id="required-contribution">—</strong></article>
+            <article><span>Gap versus current contribution</span><strong id="contribution-gap">—</strong></article>
+            <article><span>Value with current contribution</span><strong id="current-contribution-value">—</strong></article>
+          </div>
+          <p id="goal-planner-status" class="status-message" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="panel advanced-panel scenario-panel" aria-labelledby="scenario-title">
+          <div class="panel-heading"><div><p class="eyebrow">SCENARIO LAB</p><h3 id="scenario-title">Return sensitivity</h3></div><span class="panel-icon">02</span></div>
+          <p class="advanced-intro">Re-runs the model with a 2 percentage-point lower, unchanged and 2 percentage-point higher annual return. Volatility, fees, contributions and seed stay constant.</p>
+          <div class="table-scroll"><table class="advanced-table"><thead><tr><th scope="col">Scenario</th><th scope="col">Return</th><th scope="col">Median balance</th><th scope="col">Goal probability</th></tr></thead><tbody id="scenario-rows"></tbody></table></div>
+          <p class="field-note">Sensitivity cases are not forecasts or confidence bounds. Upper and lower return inputs are capped at model validation limits.</p>
+        </section>
+
+        <section class="panel advanced-panel emergency-panel" aria-labelledby="emergency-title">
+          <div class="panel-heading"><div><p class="eyebrow">LIQUIDITY PLANNER</p><h3 id="emergency-title">Emergency reserve runway</h3></div><span class="panel-icon">03</span></div>
+          <p class="advanced-intro">Estimate reserve coverage against essential monthly expenses and the time required to reach the selected reserve target.</p>
+          <div class="advanced-input-grid">
+            <label>Essential monthly expenses <span class="field-unit">INR</span><input id="emergency-expenses" type="number" min="0" max="1000000000000000" step="500" value="45000"></label>
+            <label>Current cash reserve <span class="field-unit">INR</span><input id="emergency-reserve" type="number" min="0" max="1000000000000000" step="1000" value="90000"></label>
+            <label>Target coverage <span class="field-unit">MONTHS</span><select id="emergency-months"><option value="3">3 months</option><option value="6" selected>6 months</option><option value="9">9 months</option><option value="12">12 months</option><option value="18">18 months</option><option value="24">24 months</option></select></label>
+            <label>Monthly reserve allocation <span class="field-unit">INR</span><input id="emergency-contribution" type="number" min="0" max="1000000000000000" step="500" value="10000"></label>
+          </div>
+          <button id="calculate-emergency" class="button button-outline advanced-action" type="button">Calculate reserve runway</button>
+          <div class="advanced-results compact-results">
+            <article><span>Reserve target</span><strong id="emergency-target">—</strong></article>
+            <article><span>Remaining gap</span><strong id="emergency-gap">—</strong></article>
+            <article><span>Current expense coverage</span><strong id="emergency-coverage">—</strong></article>
+            <article><span>Months to target</span><strong id="emergency-timeline">—</strong></article>
+          </div>
+          <p id="emergency-status" class="status-message" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="panel advanced-panel debt-panel" aria-labelledby="debt-title">
+          <div class="panel-heading"><div><p class="eyebrow">LIABILITY LAB</p><h3 id="debt-title">Avalanche vs snowball payoff</h3></div><span class="panel-icon">04</span></div>
+          <p class="advanced-intro">Enter current balances, annual rates and required minimum payments. Both methods pay all minimums first, then direct the same extra monthly budget to a priority debt.</p>
+          <div class="debt-input-grid">
+            <article class="debt-input-card">
+              <h4>Debt 01</h4>
+              <label>Debt name<input id="debt-one-name" type="text" maxlength="60" value="Credit card"></label>
+              <label>Outstanding balance <span class="field-unit">INR</span><input id="debt-one-balance" type="number" min="0.01" max="1000000000000000" step="500" value="100000"></label>
+              <label>Annual interest rate <span class="field-unit">%</span><input id="debt-one-rate" type="number" min="0" max="100" step="0.1" value="24"></label>
+              <label>Minimum monthly payment <span class="field-unit">INR</span><input id="debt-one-minimum" type="number" min="0" max="1000000000000000" step="100" value="5000"></label>
+            </article>
+            <article class="debt-input-card">
+              <h4>Debt 02</h4>
+              <label>Debt name<input id="debt-two-name" type="text" maxlength="60" value="Personal loan"></label>
+              <label>Outstanding balance <span class="field-unit">INR</span><input id="debt-two-balance" type="number" min="0.01" max="1000000000000000" step="500" value="200000"></label>
+              <label>Annual interest rate <span class="field-unit">%</span><input id="debt-two-rate" type="number" min="0" max="100" step="0.1" value="10"></label>
+              <label>Minimum monthly payment <span class="field-unit">INR</span><input id="debt-two-minimum" type="number" min="0" max="1000000000000000" step="100" value="8000"></label>
+            </article>
+            <article class="debt-input-card">
+              <h4>Debt 03</h4>
+              <label>Debt name<input id="debt-three-name" type="text" maxlength="60" value="Vehicle loan"></label>
+              <label>Outstanding balance <span class="field-unit">INR</span><input id="debt-three-balance" type="number" min="0.01" max="1000000000000000" step="500" value="30000"></label>
+              <label>Annual interest rate <span class="field-unit">%</span><input id="debt-three-rate" type="number" min="0" max="100" step="0.1" value="12"></label>
+              <label>Minimum monthly payment <span class="field-unit">INR</span><input id="debt-three-minimum" type="number" min="0" max="1000000000000000" step="100" value="2500"></label>
+            </article>
+          </div>
+          <div class="debt-toolbar">
+            <label>Extra monthly payment <span class="field-unit">INR</span><input id="debt-extra" type="number" min="0" max="1000000000000000" step="500" value="5000"></label>
+            <button id="calculate-debt" class="button button-primary advanced-action" type="button">Compare payoff strategies</button>
+          </div>
+          <div class="table-scroll">
+            <table class="advanced-table"><thead><tr><th scope="col">Method</th><th scope="col">Debt-free timeline</th><th scope="col">Total interest</th><th scope="col">Priority order</th></tr></thead><tbody id="debt-rows"></tbody></table>
+          </div>
+          <p id="debt-status" class="status-message" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </section>
+
     <section class="disclosure-panel" aria-labelledby="disclosure-title">
       <span class="disclosure-mark" aria-hidden="true">i</span>
-      <div><h3 id="disclosure-title">Understand the model</h3><p>PFIN is an educational planning and scenario-analysis tool. It uses simplified random monthly returns, constant contributions and user-entered assumptions. Real markets, taxes, personal circumstances, inflation and fees can behave differently. Results are not forecasts, investment recommendations or financial advice.</p></div>
+      <div><h3 id="disclosure-title">Understand the model</h3><p>PFIN is an educational planning and scenario-analysis tool. It uses simplified random monthly returns, constant contributions and user-entered assumptions. Debt projections assume a fixed APR and constant minimum payment. Real markets, taxes, personal circumstances, inflation and lender terms can behave differently. Results are not forecasts, investment recommendations or financial advice.</p></div>
       <div class="privacy-note"><strong>Private by design</strong><span>Calculations run in your browser. Saving uses this device's local storage. No account or external API is required.</span></div>
     </section>
   </main>
