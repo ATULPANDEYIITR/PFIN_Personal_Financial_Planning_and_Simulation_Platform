@@ -130,6 +130,16 @@ test("inflation increases withdrawals and can accelerate depletion", () => {
   assert.ok(inflated.medianDepletionMonth < flat.medianDepletionMonth);
 });
 
+test("a final full withdrawal at the horizon is not early depletion", () => {
+  const result = simulateRetirementDrawdown({
+    initialPortfolio: 12000, monthlyWithdrawal: 1000, years: 1,
+    annualReturn: 0, annualVolatility: 0, annualFee: 0, annualInflation: 0, simulations: 100,
+  });
+  assert.equal(result.survivalProbability, 1);
+  assert.equal(result.finalMedian, 0);
+  assert.equal(result.medianDepletionMonth, null);
+});
+
 test("retirement results are reproducible for a fixed seed", () => {
   const assumptions = {
     initialPortfolio: 1000000, monthlyWithdrawal: 8000, years: 5,
