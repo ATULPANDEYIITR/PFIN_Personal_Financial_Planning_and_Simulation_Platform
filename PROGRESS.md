@@ -19,6 +19,15 @@
 5. `5221222` — `docs: record remote CI verification status`
 6. `a6729ae` — `ci: skip runtime matrix for documentation-only pushes`
 7. `98dc68e` — `docs: reconcile progress and final CI run records`
+8. `39b54cc` — `feat: add advanced goal liquidity and debt planning tools`
+9. `5890958` — `feat: add browser goal emergency and debt planning calculators`
+10. `3229f94` — `feat: expose advanced planning tools through JSON CLI`
+11. `69e6182` — `feat: add retirement drawdown sustainability simulation`
+12. `e75866e` — `feat: add retirement drawdown simulation to browser engine`
+13. `8718246` — `feat: integrate retirement withdrawal stress lab into dashboard`
+14. `4ae0c7e` — `fix: deduplicate retirement planner module import`
+15. `57d5c9c` — `ci: validate advanced CLI and browser application syntax`
+
 
 The changes above were pushed to `main` as fast-forward updates. No force push or history rewrite was used.
 
@@ -32,6 +41,19 @@ The changes above were pushed to `main` as fast-forward updates. No force push o
 - Added GitHub Actions CI for Python, Node.js and C++17.
 - Added manual GitHub Pages deployment workflow, Dependabot configuration, security guidance, `.env.example` and expanded `.gitignore`.
 - Completed README, changelog, plan and progress documentation.
+- Added deterministic goal-contribution solving using month-end contributions, returns and fees.
+- Added emergency reserve target, current expense coverage, funding gap and months-to-target calculations.
+- Added avalanche and snowball payoff engines with month-by-month schedules, total interest, payoff timing and negative-amortization validation.
+- Added a JSON-driven advanced planning CLI and combined sample plan.
+- Added retirement withdrawal Monte Carlo analysis with inflation step-ups, survival/depletion probability, median depletion timing and annual percentile paths.
+- Added lower/base/higher-return sensitivity analysis and integrated all advanced calculators into the browser dashboard and JSON export.
+- Expanded browser tests to include planning and retirement modules; expanded CI to run all JavaScript tests, advanced CLI sample and Python/JavaScript syntax checks.
+- Updated package metadata and changelog to version 1.1.0.
+
+
+## Advanced development verification
+
+The advanced code, sample plan and CI enhancements are committed to `main`. Run [51502761635](https://github.com/ATULPANDEYIITR/PFIN_Personal_Financial_Planning_and_Simulation_Platform/actions/runs/51502761635) for workflow commit `57d5c9c` was queued at the latest inspection. Its result is pending; a queued or cancelled run is not counted as a pass.
 
 ## Verification
 
