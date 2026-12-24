@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Dependency-free browser simulation tests for PFIN",
   "scripts": {
-    "test": "node --test web/simulation.test.js"
+    "test": "node --test web/*.test.js"
   },
   "engines": {
     "node": ">=20"

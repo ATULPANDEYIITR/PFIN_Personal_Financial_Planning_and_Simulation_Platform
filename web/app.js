@@ -101,10 +101,6 @@ function renderAdvancedResults(plan) {
     { name: "Base case", rate: plan.annualReturn },
     { name: "Higher return", rate: Math.min(1, plan.annualReturn + 0.02) },
   ];
-  const scenarios = scenarioCases.map((scenario) => {
-    const result = runSimulation({ ...plan, annual_return: undefined });
-    return result;
-  });
   // Run each case separately so all assumptions except the return remain unchanged.
   const scenarioResults = scenarioCases.map((scenario) => {
     const result = runSimulation({
