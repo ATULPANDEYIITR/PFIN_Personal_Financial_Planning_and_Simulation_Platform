@@ -1,10 +1,7 @@
-"""
-PFIN_Personal_Financial_Planning_and_Simulation_Platform
-"""
+"""Backward-compatible entry point for the PFIN command-line application."""
 
-def main():
-    print("Project initialized successfully.")
+from pfin.cli import main
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
