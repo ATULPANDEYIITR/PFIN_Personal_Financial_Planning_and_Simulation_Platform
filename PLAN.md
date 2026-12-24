@@ -14,7 +14,7 @@
 - [x] Add a manual GitHub Pages deployment workflow for the static browser application.
 - [x] Add repository security guidance and automated dependency-update configuration.
 - [x] Document setup, architecture, assumptions, privacy, deployment and limitations.
-- [ ] Confirm all GitHub Actions jobs pass on the final CI workflow configuration commit.
+- [x] Confirm all GitHub Actions jobs pass on the final CI workflow configuration commit (run `51500483566`: all three jobs successful).
 - [ ] Perform a fresh remote clone and browser-based end-to-end verification (runtime network/browser access is unavailable in this execution environment).
 - [ ] Create a release tag (the connected GitHub interface exposes branch-ref writes but not tag creation; an exact backup branch was created instead).
 

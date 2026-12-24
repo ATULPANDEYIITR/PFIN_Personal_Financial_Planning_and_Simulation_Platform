@@ -18,6 +18,7 @@
 4. `6317f06` — `docs: complete PFIN setup and delivery documentation`
 5. `5221222` — `docs: record remote CI verification status`
 6. `a6729ae` — `ci: skip runtime matrix for documentation-only pushes`
+7. `98dc68e` — `docs: reconcile progress and final CI run records`
 
 The changes above were pushed to `main` as fast-forward updates. No force push or history rewrite was used.
 
@@ -46,8 +47,9 @@ Local checks on the completed application source passed:
 GitHub Actions verification:
 - Run [51500149817](https://github.com/ATULPANDEYIITR/PFIN_Personal_Financial_Planning_and_Simulation_Platform/actions/runs/51500149817) for `ff992b4` completed successfully: Python, JavaScript and C++17/CTest jobs all passed.
 - Run [51500415074](https://github.com/ATULPANDEYIITR/PFIN_Personal_Financial_Planning_and_Simulation_Platform/actions/runs/51500415074) for `5221222` completed successfully with all three jobs passing.
-- Run [51500318196](https://github.com/ATULPANDEYIITR/PFIN_Personal_Financial_Planning_and_Simulation_Platform/actions/runs/51500318196) for `6317f06` was cancelled by a later push: Python and JavaScript passed; the C++ job was cancelled before completion.
-- Run [51500483566](https://github.com/ATULPANDEYIITR/PFIN_Personal_Financial_Planning_and_Simulation_Platform/actions/runs/51500483566) for the CI configuration change `a6729ae` was queued at the latest inspection. Its result remains pending.
+- Run [51500318196](https://github.com/ATULPANDEYIITR/PFIN_Personal_Financial_Planning_and_Simulation_Platform/actions/runs/51500318196) for `6317f06` was cancelled by a later push: Python and JavaScript passed; C++ was cancelled before completion.
+- Run [51500483566](https://github.com/ATULPANDEYIITR/PFIN_Personal_Financial_Planning_and_Simulation_Platform/actions/runs/51500483566) for CI configuration commit `a6729ae` completed successfully. All three jobs passed: Python tests, browser simulation tests and C++17 build/CTest.
+- Documentation-only pushes now skip the runtime matrix; pushes containing code/configuration changes, pull requests and manual dispatches still run the checks.
 
 ## Blockers and limitations
 
@@ -60,6 +62,6 @@ GitHub Actions verification:
 
 ## Next steps
 
-1. Inspect the current GitHub Actions run and resolve any genuine failures.
-2. Re-run the fresh-clone/browser smoke checks when repository network and browser execution are available.
-3. Create a version tag and activate Pages when the connected tooling exposes those operations.
+1. Re-run the fresh-clone and browser end-to-end checks when repository network and browser execution are available.
+2. Create a version tag when tag-ref creation is available through the connected tooling.
+3. Activate GitHub Pages and publish the static site when repository Pages settings are accessible.
