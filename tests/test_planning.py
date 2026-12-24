@@ -157,6 +157,16 @@ class RetirementDrawdownTests(unittest.TestCase):
         self.assertGreater(inflated["median_depletion_month"], 0)
         self.assertLess(inflated["median_depletion_month"], flat["median_depletion_month"])
 
+    def test_full_final_withdrawal_at_horizon_is_not_early_depletion(self):
+        result = simulate_retirement_drawdown(
+            initial_portfolio=12000, monthly_withdrawal=1000, years=1,
+            annual_return=0, annual_volatility=0, annual_fee=0,
+            annual_inflation=0, simulations=100,
+        )
+        self.assertEqual(result["survival_probability"], 1.0)
+        self.assertEqual(result["final_median"], 0.0)
+        self.assertIsNone(result["median_depletion_month"])
+
     def test_seed_reproduces_the_same_drawdown_result(self):
         args = dict(
             initial_portfolio=1000000, monthly_withdrawal=8000, years=5,
