@@ -1,0 +1,13 @@
+{
+  "name": "pfin-personal-financial-planning-simulation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dependency-free browser simulation tests for PFIN",
+  "scripts": {
+    "test": "node --test web/simulation.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

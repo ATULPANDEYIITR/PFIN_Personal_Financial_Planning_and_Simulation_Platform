@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="A private, transparent personal savings and goal simulation workspace.">
+  <title>PFIN | Personal Financial Planning</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="PFIN home">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span><strong>PFIN</strong><small>PERSONAL FINANCE LAB</small></span>
+    </a>
+    <div class="topbar-meta"><span class="privacy-dot" aria-hidden="true"></span> Private by design <span class="meta-divider">/</span> Runs locally</div>
+  </header>
+
+  <main id="top" class="page-shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">PLAN WITH CLARITY</p>
+        <h1>Make room for your<br><span>next milestone.</span></h1>
+        <p class="hero-description">Explore how contributions, time and uncertain returns can shape a future savings goal. Adjust the assumptions. Understand the range.</p>
+      </div>
+      <div class="hero-side" aria-label="Simulation details">
+        <div class="hero-side-line"></div>
+        <p class="eyebrow">YOUR PLAN, YOUR ASSUMPTIONS</p>
+        <strong>01 <span>/</span> Model</strong>
+        <strong>02 <span>/</span> Simulate</strong>
+        <strong>03 <span>/</span> Review</strong>
+      </div>
+    </section>
+
+    <div class="workspace-heading">
+      <div><p class="eyebrow">FINANCIAL WORKSPACE</p><h2>Plan overview</h2></div>
+      <div class="action-row">
+        <button class="button button-quiet" id="load-sample" type="button">Load sample</button>
+        <button class="button button-quiet" id="reset-plan" type="button">Reset</button>
+        <button class="button button-outline" id="save-plan" type="button">Save on this device</button>
+        <button class="button button-primary" id="export-report" type="button" disabled>Export report <span aria-hidden="true">↗</span></button>
+      </div>
+    </div>
+
+    <div class="workspace-grid">
+      <section class="panel assumptions-panel" aria-labelledby="assumptions-title">
+        <div class="panel-heading">
+          <div><p class="eyebrow">01 / INPUTS</p><h3 id="assumptions-title">Your assumptions</h3></div>
+          <span class="panel-icon" aria-hidden="true">↗</span>
+        </div>
+        <form id="plan-form" novalidate>
+          <fieldset>
+            <legend><span class="step-number">A</span> Cash flow &amp; starting point</legend>
+            <div class="form-grid">
+              <label>Monthly take-home income <span class="field-unit">INR</span><input name="monthlyIncome" type="number" min="0" max="1000000000000000" step="1000" value="100000" required></label>
+              <label>Monthly living expenses <span class="field-unit">INR</span><input name="monthlyExpenses" type="number" min="0" max="1000000000000000" step="1000" value="65000" required></label>
+              <label>Current invested balance <span class="field-unit">INR</span><input name="initialBalance" type="number" min="0" max="1000000000000000" step="1000" value="500000" required></label>
+              <label>Monthly investment <span class="field-unit">INR</span><input name="monthlyContribution" type="number" min="0" max="1000000000000000" step="500" value="20000" required></label>
+            </div>
+            <p class="field-note">Investment contributions are modeled separately from the cash-flow surplus.</p>
+          </fieldset>
+
+          <fieldset>
+            <legend><span class="step-number">B</span> Goal &amp; time horizon</legend>
+            <div class="form-grid">
+              <label>Target amount <span class="field-unit">INR</span><input name="targetAmount" type="number" min="0" max="1000000000000000" step="10000" value="5000000" required></label>
+              <label>Time horizon <span class="field-unit">YEARS</span><input name="years" type="number" min="1" max="60" step="1" value="15" required></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend><span class="step-number">C</span> Economic assumptions</legend>
+            <div class="form-grid form-grid-three">
+              <label>Annual return <span class="field-unit">%</span><input name="annualReturn" type="number" min="-94.9" max="100" step="0.1" value="7" required data-percent></label>
+              <label>Annual volatility <span class="field-unit">%</span><input name="annualVolatility" type="number" min="0" max="100" step="0.1" value="12" required data-percent></label>
+              <label>Annual inflation <span class="field-unit">%</span><input name="annualInflation" type="number" min="0" max="50" step="0.1" value="4" required data-percent></label>
+              <label>Annual fees <span class="field-unit">%</span><input name="annualFee" type="number" min="0" max="10" step="0.01" value="0.5" required data-percent></label>
+              <label>Simulation paths <span class="field-unit">COUNT</span><input name="simulations" type="number" min="100" max="50000" step="100" value="2000" required></label>
+              <label>Random seed <span class="field-unit">INTEGER</span><input name="seed" type="number" min="0" max="4294967295" step="1" value="42" required></label>
+            </div>
+            <p class="field-note">Rates are assumptions, not predictions. A fixed seed makes the same inputs reproducible.</p>
+          </fieldset>
+          <button class="button button-primary button-run" type="submit">Run simulation <span aria-hidden="true">→</span></button>
+          <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="results-column" aria-labelledby="results-title">
+        <div class="panel results-panel">
+          <div class="panel-heading result-heading">
+            <div><p class="eyebrow">02 / OUTCOME</p><h3 id="results-title">Your projection</h3></div>
+            <span class="live-label"><span></span> SIMULATION</span>
+          </div>
+          <div class="primary-metric">
+            <div><p class="metric-label">Probability of reaching your target</p><p id="goal-probability" class="probability-value">—</p></div>
+            <p class="metric-context">Share of modeled paths<br>ending at or above the goal</p>
+          </div>
+          <div class="metric-grid">
+            <article class="metric-card"><p class="metric-label">Median ending balance</p><strong id="median-balance">—</strong><span>Nominal value at horizon</span></article>
+            <article class="metric-card"><p class="metric-label">Today's purchasing power</p><strong id="real-balance">—</strong><span>Median adjusted for inflation</span></article>
+            <article class="metric-card"><p class="metric-label">Total contributions</p><strong id="contributions-total">—</strong><span>Excludes investment growth</span></article>
+            <article class="metric-card"><p class="metric-label">Cash-flow surplus rate</p><strong id="savings-rate">—</strong><span>Income less living expenses</span></article>
+          </div>
+          <div class="range-strip"><span>Final balance range · 10th to 90th percentile</span><strong id="range-label">—</strong></div>
+        </div>
+
+        <section class="panel chart-panel" aria-labelledby="chart-title">
+          <div class="panel-heading"><div><p class="eyebrow">03 / DISTRIBUTION</p><h3 id="chart-title">How outcomes may spread</h3></div><span class="chart-unit">INR · NOMINAL</span></div>
+          <div class="chart-legend"><span><i class="legend-band"></i> 10th–90th percentile range</span><span><i class="legend-line"></i> Median path</span></div>
+          <svg id="projection-chart" class="projection-chart" role="img" aria-label="Chart of the simulated balance range and median over time"></svg>
+          <div class="chart-footnote">The shaded band contains the middle 80% of simulated outcomes at each year-end.</div>
+        </section>
+
+        <section class="panel table-panel" aria-labelledby="table-title">
+          <div class="panel-heading"><div><p class="eyebrow">04 / DETAIL</p><h3 id="table-title">Year-by-year view</h3></div><span class="chart-unit">YEAR END</span></div>
+          <div class="table-scroll"><table><thead><tr><th scope="col">Year</th><th scope="col">10th percentile</th><th scope="col">Median</th><th scope="col">90th percentile</th></tr></thead><tbody id="projection-rows"></tbody></table></div>
+        </section>
+      </section>
+    </div>
+
+    <section class="disclosure-panel" aria-labelledby="disclosure-title">
+      <span class="disclosure-mark" aria-hidden="true">i</span>
+      <div><h3 id="disclosure-title">Understand the model</h3><p>PFIN is an educational planning and scenario-analysis tool. It uses simplified random monthly returns, constant contributions and user-entered assumptions. Real markets, taxes, personal circumstances, inflation and fees can behave differently. Results are not forecasts, investment recommendations or financial advice.</p></div>
+      <div class="privacy-note"><strong>Private by design</strong><span>Calculations run in your browser. Saving uses this device's local storage. No account or external API is required.</span></div>
+    </section>
+  </main>
+
+  <footer class="footer"><span>PFIN · PERSONAL FINANCIAL PLANNING &amp; SIMULATION</span><span>Transparent assumptions. Reproducible scenarios.</span></footer>
+</body>
+</html>
