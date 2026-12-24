@@ -64,7 +64,11 @@ export function calculateEmergencyFund({
   const targetAmount = expenses * targetMonths;
   if (!Number.isFinite(targetAmount) || targetAmount > MAX_MONEY) throw new Error("Reserve target exceeds the supported range.");
   const reserveGap = Math.max(0, targetAmount - reserve);
-  const monthsToTarget = reserveGap === 0 ? 0 : (contribution > 0 ? Math.ceil(reserveGap / contribution) : null);
+  const monthsRatio = contribution > 0 ? reserveGap / contribution : null;
+  if (monthsRatio !== null && !Number.isFinite(monthsRatio)) {
+    throw new Error("Monthly contribution is too small to estimate months to target.");
+  }
+  const monthsToTarget = reserveGap === 0 ? 0 : (contribution > 0 ? Math.ceil(monthsRatio) : null);
   return {
     targetAmount,
     currentReserve: reserve,

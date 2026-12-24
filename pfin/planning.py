@@ -96,7 +96,15 @@ def calculate_emergency_fund(
     if not math.isfinite(target) or target > _MAX_MONEY:
         raise ValueError("Emergency reserve target exceeds the supported range")
     gap = max(0.0, target - reserve)
-    months_needed = 0 if gap == 0 else (math.ceil(gap / contribution) if contribution > 0 else None)
+    if gap == 0:
+        months_needed = 0
+    elif contribution == 0:
+        months_needed = None
+    else:
+        months_ratio = gap / contribution
+        if not math.isfinite(months_ratio):
+            raise ValueError("Monthly contribution is too small to estimate months to target")
+        months_needed = math.ceil(months_ratio)
     return {
         "target_amount": target,
         "current_reserve": reserve,
