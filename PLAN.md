@@ -19,7 +19,7 @@
 - [x] Add retirement withdrawal survival and sequence-risk simulation.
 - [x] Expose the advanced calculators through a JSON CLI and browser dashboard.
 - [x] Add Python and JavaScript tests for advanced calculators and edge cases.
-- [ ] Confirm all GitHub Actions jobs pass on the final advanced feature commit.
+- [ ] Confirm all GitHub Actions jobs pass on the final advanced feature commit (run `51502896626`: C++17/CTest passed; Python and browser jobs were queued at the latest inspection).
 - [ ] Perform a fresh remote clone and browser-based end-to-end verification (runtime network/browser access is unavailable in this execution environment).
 - [ ] Create a release tag (the connected GitHub interface exposes branch-ref writes but not tag creation; an exact backup branch was created instead).
 
