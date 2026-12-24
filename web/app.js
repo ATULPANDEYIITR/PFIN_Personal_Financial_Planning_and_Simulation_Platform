@@ -3,6 +3,8 @@ import {
   calculateEmergencyFund,
   compareDebtPayoff,
   requiredMonthlyContribution,
+  simulateRetirementDrawdown,
+  simulateRetirementDrawdown,
 } from "./planning.js";
 
 const currency = new Intl.NumberFormat("en-IN", {
@@ -199,6 +201,49 @@ function runEmergencyPlanner() {
   }
 }
 
+function runRetirementPlanner() {
+  const output = document.querySelector("#retirement-status");
+  try {
+    const result = simulateRetirementDrawdown({
+      initialPortfolio: Number(document.querySelector("#retirement-portfolio").value),
+      monthlyWithdrawal: Number(document.querySelector("#retirement-withdrawal").value),
+      years: Number(document.querySelector("#retirement-years").value),
+      annualReturn: Number(document.querySelector("#retirement-return").value) / 100,
+      annualVolatility: Number(document.querySelector("#retirement-volatility").value) / 100,
+      annualInflation: Number(document.querySelector("#retirement-inflation").value) / 100,
+      annualFee: Number(document.querySelector("#retirement-fee").value) / 100,
+      simulations: Number(document.querySelector("#retirement-simulations").value),
+      seed: Number(document.querySelector("#retirement-seed").value),
+    });
+    document.querySelector("#retirement-survival").textContent = `${number.format(result.survivalProbability * 100)}%`;
+    document.querySelector("#retirement-depletion").textContent = `${number.format(result.depletionProbability * 100)}%`;
+    document.querySelector("#retirement-depletion-month").textContent = result.medianDepletionMonth === null
+      ? "Not observed" : `Month ${number.format(result.medianDepletionMonth)}`;
+    document.querySelector("#retirement-ending").textContent = currency.format(result.finalMedian);
+    const body = document.querySelector("#retirement-rows");
+    body.replaceChildren();
+    for (const rowData of result.projections) {
+      const row = document.createElement("tr");
+      const values = [
+        rowData.year,
+        currency.format(rowData.percentile10),
+        currency.format(rowData.median),
+        currency.format(rowData.percentile90),
+      ];
+      for (const value of values) {
+        const cell = document.createElement("td");
+        cell.textContent = String(value);
+        row.append(cell);
+      }
+      body.append(row);
+    }
+    advancedResults.retirement = result;
+    setStatus(output, "Withdrawal stress test completed. Survival means every scheduled withdrawal was fully funded.", "success");
+  } catch (error) {
+    setStatus(output, error.message, "error");
+  }
+}
+
 function runDebtPlanner() {
   const output = document.querySelector("#debt-status");
   try {
@@ -280,6 +325,7 @@ saveButton.addEventListener("click", () => {
 
 document.querySelector("#calculate-emergency").addEventListener("click", runEmergencyPlanner);
 document.querySelector("#calculate-debt").addEventListener("click", runDebtPlanner);
+document.querySelector("#calculate-retirement").addEventListener("click", runRetirementPlanner);
 
 exportButton.addEventListener("click", () => {
   if (!latestResult) return;
@@ -307,3 +353,4 @@ try {
 runFromForm();
 runEmergencyPlanner();
 runDebtPlanner();
+runRetirementPlanner();

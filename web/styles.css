@@ -220,3 +220,21 @@ td:first-child { color: var(--accent); }
   .debt-toolbar { align-items: stretch; flex-direction: column; }
   .debt-toolbar .advanced-action { width: 100%; }
 }
+
+
+/* Retirement withdrawal stress laboratory */
+.retirement-panel { grid-column: 1 / -1; }
+.retirement-input-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.retirement-input-grid label { min-width: 0; }
+.retirement-results { margin-top: 15px; grid-template-columns: repeat(4, minmax(0,1fr)); }
+.retirement-table-wrap { margin-top: 14px; }
+.retirement-table-wrap .advanced-table { min-width: 620px; }
+@media (max-width: 900px) {
+  .retirement-panel { grid-column: auto; }
+  .retirement-input-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 560px) {
+  .retirement-input-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .retirement-results { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .retirement-results article span { min-height: 30px; }
+}

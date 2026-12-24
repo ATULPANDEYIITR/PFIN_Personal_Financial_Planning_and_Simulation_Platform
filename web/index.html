@@ -199,6 +199,33 @@
           </div>
           <p id="debt-status" class="status-message" role="status" aria-live="polite"></p>
         </section>
+
+        <section class="panel advanced-panel retirement-panel" aria-labelledby="retirement-title">
+          <div class="panel-heading"><div><p class="eyebrow">RETIREMENT RISK LAB</p><h3 id="retirement-title">Withdrawal sustainability &amp; sequence risk</h3></div><span class="panel-icon">05</span></div>
+          <p class="advanced-intro">Model scheduled withdrawals against uncertain monthly returns. Withdrawals rise once a year with the inflation assumption. The engine reports the share of paths that can fund every planned withdrawal through the full horizon.</p>
+          <div class="retirement-input-grid">
+            <label>Starting retirement portfolio <span class="field-unit">INR</span><input id="retirement-portfolio" type="number" min="0" max="1000000000000000" step="10000" value="6000000"></label>
+            <label>First-year monthly withdrawal <span class="field-unit">INR</span><input id="retirement-withdrawal" type="number" min="0" max="1000000000000000" step="1000" value="40000"></label>
+            <label>Retirement horizon <span class="field-unit">YEARS</span><input id="retirement-years" type="number" min="1" max="60" step="1" value="25"></label>
+            <label>Annual return assumption <span class="field-unit">%</span><input id="retirement-return" type="number" min="-94.9" max="100" step="0.1" value="6"></label>
+            <label>Annual volatility <span class="field-unit">%</span><input id="retirement-volatility" type="number" min="0" max="100" step="0.1" value="12"></label>
+            <label>Annual inflation <span class="field-unit">%</span><input id="retirement-inflation" type="number" min="0" max="50" step="0.1" value="4"></label>
+            <label>Annual fees <span class="field-unit">%</span><input id="retirement-fee" type="number" min="0" max="10" step="0.01" value="0.5"></label>
+            <label>Simulation paths <span class="field-unit">COUNT</span><input id="retirement-simulations" type="number" min="100" max="50000" step="100" value="2000"></label>
+            <label>Random seed <span class="field-unit">INTEGER</span><input id="retirement-seed" type="number" min="0" max="4294967295" step="1" value="42"></label>
+          </div>
+          <button id="calculate-retirement" class="button button-primary advanced-action" type="button">Run retirement stress test</button>
+          <div class="advanced-results retirement-results">
+            <article><span>Horizon survival probability</span><strong id="retirement-survival">—</strong></article>
+            <article><span>Portfolio depletion probability</span><strong id="retirement-depletion">—</strong></article>
+            <article><span>Median depletion month if depleted</span><strong id="retirement-depletion-month">—</strong></article>
+            <article><span>Median ending portfolio</span><strong id="retirement-ending">—</strong></article>
+          </div>
+          <div class="table-scroll retirement-table-wrap">
+            <table class="advanced-table"><thead><tr><th scope="col">Year</th><th scope="col">10th percentile balance</th><th scope="col">Median balance</th><th scope="col">90th percentile balance</th></tr></thead><tbody id="retirement-rows"></tbody></table>
+          </div>
+          <p id="retirement-status" class="status-message" role="status" aria-live="polite"></p>
+        </section>
       </div>
     </section>
 
