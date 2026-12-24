@@ -23,7 +23,7 @@
     {
       "name": "Personal loan",
       "balance": 200000,
-      "annual_rate": 0.10,
+      "annual_rate": 0.1,
       "minimum_payment": 8000
     },
     {
@@ -34,5 +34,16 @@
     }
   ],
   "extra_monthly_payment": 5000,
-  "months_limit": 600
+  "months_limit": 600,
+  "retirement": {
+    "initial_portfolio": 6000000,
+    "monthly_withdrawal": 40000,
+    "years": 25,
+    "annual_return": 0.06,
+    "annual_volatility": 0.12,
+    "annual_inflation": 0.04,
+    "annual_fee": 0.005,
+    "simulations": 1000,
+    "seed": 42
+  }
 }
