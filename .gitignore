@@ -1,21 +1,33 @@
-# Operating system
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.coverage/
+htmlcov/
+
+# Node (tests use the built-in runner; no dependencies are committed)
+node_modules/
+npm-debug.log*
+
+# Local configuration and sensitive data
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editors and operating systems
 .DS_Store
 Thumbs.db
-
-# IDE
 .vscode/
 .idea/
 
-# Logs
-*.log
-
-# Environment files
-.env
-.env.*
-
-# C/C++
+# Build outputs
 build/
 cmake-build-*/
+dist/
 *.o
 *.obj
 *.exe
@@ -24,8 +36,5 @@ cmake-build-*/
 *.a
 *.out
 
-# CMake
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
+# Logs
+*.log
