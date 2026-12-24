@@ -4,7 +4,6 @@ import {
   compareDebtPayoff,
   requiredMonthlyContribution,
   simulateRetirementDrawdown,
-  simulateRetirementDrawdown,
 } from "./planning.js";
 
 const currency = new Intl.NumberFormat("en-IN", {
