@@ -7,6 +7,7 @@ from pfin.planning import (
     calculate_emergency_fund,
     compare_debt_payoff,
     required_monthly_contribution,
+    simulate_retirement_drawdown,
 )
 
 
@@ -123,6 +124,56 @@ class DebtPayoffTests(unittest.TestCase):
         ]
         with self.assertRaisesRegex(ValueError, "unique"):
             compare_debt_payoff(duplicate)
+
+
+class RetirementDrawdownTests(unittest.TestCase):
+    def test_zero_return_and_no_withdrawal_preserves_portfolio(self):
+        result = simulate_retirement_drawdown(
+            initial_portfolio=100000, monthly_withdrawal=0, years=2,
+            annual_return=0, annual_volatility=0, annual_fee=0,
+            annual_inflation=0, simulations=100,
+        )
+        self.assertEqual(result["survival_probability"], 1.0)
+        self.assertEqual(result["final_median"], 100000)
+        self.assertEqual(result["depletion_probability"], 0.0)
+
+    def test_unaffordable_withdrawal_depletes_every_path(self):
+        result = simulate_retirement_drawdown(
+            initial_portfolio=1000, monthly_withdrawal=200, years=1,
+            annual_return=0, annual_volatility=0, annual_fee=0,
+            annual_inflation=0, simulations=100,
+        )
+        self.assertEqual(result["survival_probability"], 0.0)
+        self.assertEqual(result["depletion_probability"], 1.0)
+        self.assertEqual(result["median_depletion_month"], 6)
+
+    def test_inflation_can_accelerate_portfolio_depletion(self):
+        common = dict(
+            initial_portfolio=13100, monthly_withdrawal=1000, years=2,
+            annual_return=0, annual_volatility=0, annual_fee=0, simulations=100,
+        )
+        flat = simulate_retirement_drawdown(**common, annual_inflation=0)
+        inflated = simulate_retirement_drawdown(**common, annual_inflation=0.12)
+        self.assertGreater(inflated["median_depletion_month"], 0)
+        self.assertLess(inflated["median_depletion_month"], flat["median_depletion_month"])
+
+    def test_seed_reproduces_the_same_drawdown_result(self):
+        args = dict(
+            initial_portfolio=1000000, monthly_withdrawal=8000, years=5,
+            annual_return=0.06, annual_volatility=0.12, simulations=200, seed=17,
+        )
+        self.assertEqual(simulate_retirement_drawdown(**args), simulate_retirement_drawdown(**args))
+
+    def test_invalid_inputs_are_rejected(self):
+        with self.assertRaises(ValueError):
+            simulate_retirement_drawdown(
+                initial_portfolio=100000, monthly_withdrawal=1000, years=0, annual_return=0.05
+            )
+        with self.assertRaises(ValueError):
+            simulate_retirement_drawdown(
+                initial_portfolio=100000, monthly_withdrawal=1000, years=1,
+                annual_return=0.05, simulations=50,
+            )
 
 
 if __name__ == "__main__":

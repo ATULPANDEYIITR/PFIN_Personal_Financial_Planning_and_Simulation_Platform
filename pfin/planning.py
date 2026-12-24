@@ -281,3 +281,117 @@ def compare_debt_payoff(
             else "snowball" if snowball["months_to_debt_free"] is not None else None
         ),
     }
+
+
+def simulate_retirement_drawdown(
+    *,
+    initial_portfolio: float,
+    monthly_withdrawal: float,
+    years: int,
+    annual_return: float,
+    annual_volatility: float = 0.10,
+    annual_inflation: float = 0.04,
+    annual_fee: float = 0.005,
+    simulations: int = 2_000,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Stress-test portfolio withdrawals under randomized monthly returns.
+
+    Returns are applied first, the monthly fee factor is applied, and the
+    inflation-stepped withdrawal is taken at month-end. A path is classified
+    as depleted when it cannot fund the full scheduled withdrawal. This is a
+    simplified sequence-of-returns model, not a retirement recommendation.
+    """
+    import random
+
+    initial = _finite_nonnegative("initial_portfolio", initial_portfolio)
+    withdrawal = _finite_nonnegative("monthly_withdrawal", monthly_withdrawal)
+    rate = _rate("annual_return", annual_return, minimum=-0.95, maximum=1.0)
+    volatility = _rate("annual_volatility", annual_volatility, maximum=1.0)
+    inflation = _rate("annual_inflation", annual_inflation, maximum=0.5)
+    fee = _rate("annual_fee", annual_fee, maximum=0.1)
+    if isinstance(years, bool) or not isinstance(years, int) or not 1 <= years <= 60:
+        raise ValueError("years must be an integer between 1 and 60")
+    if isinstance(simulations, bool) or not isinstance(simulations, int) or not 100 <= simulations <= 50_000:
+        raise ValueError("simulations must be an integer between 100 and 50000")
+    if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed <= 2**32 - 1:
+        raise ValueError("seed must be an integer between 0 and 4294967295")
+
+    rng = random.Random(seed)
+    monthly_mean = (1.0 + rate) ** (1.0 / 12.0) - 1.0
+    monthly_volatility = volatility / math.sqrt(12.0)
+    monthly_fee_factor = (1.0 - fee) ** (1.0 / 12.0)
+    checkpoints: list[list[float]] = [[] for _ in range(years)]
+    ending_balances: list[float] = []
+    depletion_months: list[int] = []
+    months = years * 12
+
+    for _ in range(simulations):
+        balance = initial
+        depletion_month: int | None = None
+        for month in range(1, months + 1):
+            sampled_return = rng.gauss(monthly_mean, monthly_volatility) if monthly_volatility else monthly_mean
+            sampled_return = max(-0.95, sampled_return)
+            balance *= (1.0 + sampled_return) * monthly_fee_factor
+            scheduled_withdrawal = withdrawal * ((1.0 + inflation) ** ((month - 1) // 12))
+            if balance + 1e-10 < scheduled_withdrawal:
+                balance = 0.0
+                if depletion_month is None:
+                    depletion_month = month
+            else:
+                balance = max(0.0, balance - scheduled_withdrawal)
+            if not math.isfinite(balance) or balance > _MAX_MONEY * 1_000:
+                raise ValueError("Retirement projection exceeded the supported numeric range")
+            if month % 12 == 0:
+                checkpoints[month // 12 - 1].append(balance)
+        if depletion_month is not None:
+            depletion_months.append(depletion_month)
+        ending_balances.append(balance)
+
+    ending_balances.sort()
+    projections: list[dict[str, float | int]] = []
+    for year, values in enumerate(checkpoints, start=1):
+        values.sort()
+        projections.append({
+            "year": year,
+            "percentile_10": _planning_quantile(values, 0.10),
+            "median": _planning_quantile(values, 0.50),
+            "percentile_90": _planning_quantile(values, 0.90),
+        })
+    depletion_months.sort()
+    return {
+        "assumptions": {
+            "initial_portfolio": initial,
+            "monthly_withdrawal": withdrawal,
+            "years": years,
+            "annual_return": rate,
+            "annual_volatility": volatility,
+            "annual_inflation": inflation,
+            "annual_fee": fee,
+            "simulations": simulations,
+            "seed": seed,
+        },
+        "survival_probability": (simulations - len(depletion_months)) / simulations,
+        "depletion_probability": len(depletion_months) / simulations,
+        "median_depletion_month": (
+            _planning_quantile([float(value) for value in depletion_months], 0.50)
+            if depletion_months else None
+        ),
+        "final_mean": math.fsum(ending_balances) / len(ending_balances),
+        "final_median": _planning_quantile(ending_balances, 0.50),
+        "final_percentile_10": _planning_quantile(ending_balances, 0.10),
+        "final_percentile_90": _planning_quantile(ending_balances, 0.90),
+        "projections": projections,
+    }
+
+
+def _planning_quantile(sorted_values: list[float], probability: float) -> float:
+    if not sorted_values:
+        raise ValueError("Cannot calculate a quantile from an empty sequence")
+    position = (len(sorted_values) - 1) * probability
+    lower = math.floor(position)
+    upper = math.ceil(position)
+    if lower == upper:
+        return sorted_values[lower]
+    fraction = position - lower
+    return sorted_values[lower] * (1.0 - fraction) + sorted_values[upper] * fraction

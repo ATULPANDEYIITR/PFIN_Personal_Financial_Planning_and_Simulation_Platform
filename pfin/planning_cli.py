@@ -9,17 +9,17 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Sequence
 
-from .planning import calculate_emergency_fund, compare_debt_payoff, required_monthly_contribution
+from .planning import calculate_emergency_fund, compare_debt_payoff, required_monthly_contribution, simulate_retirement_drawdown
 
 
 def calculate_advanced_plan(raw: Mapping[str, Any]) -> dict[str, Any]:
     if not isinstance(raw, Mapping):
         raise ValueError("Advanced plan must be a JSON object")
-    allowed = {"goal", "emergency_fund", "debts", "extra_monthly_payment", "months_limit"}
+    allowed = {"goal", "emergency_fund", "debts", "extra_monthly_payment", "months_limit", "retirement"}
     unknown = set(raw) - allowed
     if unknown:
         raise ValueError("Unknown advanced plan field(s): " + ", ".join(sorted(map(str, unknown))))
-    if not any(key in raw for key in ("goal", "emergency_fund", "debts")):
+    if not any(key in raw for key in ("goal", "emergency_fund", "debts", "retirement")):
         raise ValueError("Provide at least one of goal, emergency_fund or debts")
 
     result: dict[str, Any] = {}
@@ -46,6 +46,13 @@ def calculate_advanced_plan(raw: Mapping[str, Any]) -> dict[str, Any]:
             )
         except TypeError as exc:
             raise ValueError(f"Invalid debt planning fields: {exc}") from exc
+    if "retirement" in raw:
+        if not isinstance(raw["retirement"], Mapping):
+            raise ValueError("retirement must be a JSON object")
+        try:
+            result["retirement"] = simulate_retirement_drawdown(**raw["retirement"])
+        except TypeError as exc:
+            raise ValueError(f"Invalid retirement fields: {exc}") from exc
     elif "extra_monthly_payment" in raw or "months_limit" in raw:
         raise ValueError("extra_monthly_payment and months_limit require a debts list")
     return result
