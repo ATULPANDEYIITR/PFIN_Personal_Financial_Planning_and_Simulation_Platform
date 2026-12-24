@@ -48,6 +48,21 @@ class AdvancedPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "at least one"):
             calculate_advanced_plan({})
 
+    def test_retirement_drawdown_can_run_from_advanced_json(self):
+        result = calculate_advanced_plan({
+            "retirement": {
+                "initial_portfolio": 100000,
+                "monthly_withdrawal": 0,
+                "years": 1,
+                "annual_return": 0,
+                "annual_volatility": 0,
+                "annual_fee": 0,
+                "annual_inflation": 0,
+                "simulations": 100,
+            }
+        })
+        self.assertEqual(result["retirement"]["survival_probability"], 1.0)
+
 
 class AdvancedCliTests(unittest.TestCase):
     def test_cli_writes_json_report(self):
