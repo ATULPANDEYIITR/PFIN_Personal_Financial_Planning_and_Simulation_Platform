@@ -14,7 +14,12 @@
 - [x] Add a manual GitHub Pages deployment workflow for the static browser application.
 - [x] Add repository security guidance and automated dependency-update configuration.
 - [x] Document setup, architecture, assumptions, privacy, deployment and limitations.
-- [x] Confirm all GitHub Actions jobs pass on the final CI workflow configuration commit (run `51500483566`: all three jobs successful).
+- [x] Add deterministic goal contribution planning and cash-reserve runway tools.
+- [x] Add debt avalanche/snowball payoff comparison with minimum-payment validation.
+- [x] Add retirement withdrawal survival and sequence-risk simulation.
+- [x] Expose the advanced calculators through a JSON CLI and browser dashboard.
+- [x] Add Python and JavaScript tests for advanced calculators and edge cases.
+- [ ] Confirm all GitHub Actions jobs pass on the final advanced feature commit.
 - [ ] Perform a fresh remote clone and browser-based end-to-end verification (runtime network/browser access is unavailable in this execution environment).
 - [ ] Create a release tag (the connected GitHub interface exposes branch-ref writes but not tag creation; an exact backup branch was created instead).
 
@@ -25,6 +30,7 @@
 3. **M3 — User experience:** responsive, accessible browser workspace with local-only calculations, chart, annual table and export.
 4. **M4 — Portability and quality:** C++17 deterministic reference calculator, tests and CI.
 5. **M5 — Operations and documentation:** setup, usage, limitations, security/privacy guidance, changelog and progress record.
+6. **M6 — Advanced planning suite:** deterministic goal contribution solver, emergency reserve runway, debt payoff strategies, return sensitivity and retirement drawdown stress testing.
 
 ## Key design decisions
 
@@ -33,4 +39,5 @@
 - Add contributions at month-end. Convert annual effective return to a monthly effective rate and scale annual volatility by the square root of 12.
 - Use seeded pseudo-random generators so the same inputs are reproducible within each implementation.
 - Keep browser data on the device. No account, analytics, external API or server-side data store is introduced.
-- Avoid adding unrelated account aggregation, bank connectivity, tax optimization or brokerage integrations.
+- Avoid adding unrelated account aggregation, bank connectivity, jurisdiction-specific tax calculations or brokerage integrations.
+- Keep advanced calculators reproducible for the same inputs and explicitly disclose simplifications and limitations.
