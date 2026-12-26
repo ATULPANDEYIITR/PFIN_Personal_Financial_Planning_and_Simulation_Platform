@@ -47,7 +47,9 @@ jobs:
       - name: Check browser application syntax
         run: |
           node --check web/app.js
+          node --check web/simulation.js
           node --check web/planning.js
+          node --check web/planning.test.js
 
   cpp:
     name: C++17 build and tests
