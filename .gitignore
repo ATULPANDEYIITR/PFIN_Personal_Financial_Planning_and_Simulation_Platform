@@ -38,3 +38,4 @@ dist/
 
 # Logs
 *.log
+\n# Local database volumes and exports\npostgres-data/\n

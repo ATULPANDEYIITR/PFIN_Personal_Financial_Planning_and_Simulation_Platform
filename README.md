@@ -1,6 +1,6 @@
 # PFIN — Personal Financial Planning & Simulation Platform
 
-PFIN is a dependency-free planning workspace for exploring long-term savings goals. It combines a private browser dashboard, a reproducible Python Monte Carlo engine and a small C++17 deterministic reference calculator.
+PFIN is a personal financial planning and case-management application. Its financial planning dashboard and calculation engines remain browser-local, Python-based and reproducible. An optional same-origin FastAPI service adds named-user access, role-based permissions and PostgreSQL-backed investigation case records with audit history.
 
 > **Important:** PFIN is an educational scenario-analysis tool. It is not a forecast, investment recommendation or financial advice. Simulated outcomes depend on simplified assumptions and may differ materially from real results.
 
@@ -12,7 +12,10 @@ PFIN is a dependency-free planning workspace for exploring long-term savings goa
 - **Monte Carlo analysis:** model uncertain monthly returns and inspect 10th, median and 90th percentile outcomes.
 - **Goal probability:** estimate the share of simulated paths that finish at or above the entered nominal target.
 - **Inflation-aware view:** compare the median ending balance with its purchasing-power equivalent in today's money.
-- **Privacy-first operation:** browser calculations require no account, API or backend. Optional saved assumptions stay in the browser's local storage.
+- **Private financial calculations:** projections continue to run in the browser and optional assumptions remain in browser local storage.
+- **Named-user authentication:** administrator-provisioned accounts, Argon2 password hashes, revocable server-side sessions, CSRF checks and forced first-use password changes.
+- **Role-based permissions:** administrators manage users and all cases; investigators manage cases they create or are assigned; viewers have read-only access.
+- **PostgreSQL case register:** searchable and paginated investigation cases with owner/assignee scoping, status and priority, change history and health checks.
 - **Portable Python CLI:** run savings simulations from JSON and write machine-readable reports.
 - **Goal contribution benchmark:** solve for a level month-end contribution under user-specified growth and fee assumptions.
 - **Emergency reserve runway:** calculate a target reserve, current expense coverage and contribution months to target.
@@ -75,7 +78,7 @@ PFIN is a dependency-free planning workspace for exploring long-term savings goa
 
 ## Requirements
 
-- Python 3.10 or newer (standard library only).
+- Python 3.10 or newer for the financial CLI (standard library only); Python 3.12 is used by the authenticated server container.
 - Node.js 20 or newer for JavaScript tests (Node's built-in test runner; no npm packages).
 - CMake 3.20+ and a C++17 compiler for the C++ calculator.
 - A modern browser with ES module and Web Worker support for the full dashboard.
@@ -85,15 +88,34 @@ No third-party Python or JavaScript runtime dependencies are required. No `.env`
 
 ## Quick start
 
-### Browser dashboard
+### Full authenticated application
 
-Serve the `web` directory with a local static server. Opening the HTML file directly may work in some browsers, but ES modules are best served over HTTP:
+Create a local environment file and set a strong PostgreSQL password:
 
 ```bash
-python -m http.server 8080 --directory web
+cp .env.example .env
+openssl rand -hex 32
 ```
 
-Open `http://localhost:8080` in your browser. Edit the assumptions and select **Run simulation**. Use **Save on this device** to store a plan in that browser, or **Export report** to download the latest result as JSON.
+Paste the generated value into `POSTGRES_PASSWORD` in `.env`. The supplied local configuration binds the API to `127.0.0.1:8000` and disables the Secure cookie flag only for localhost HTTP.
+
+Start PostgreSQL and the API. The API container applies the Alembic migration before starting FastAPI:
+
+```bash
+docker compose up --build -d
+docker compose ps
+docker compose logs -f api
+```
+
+Create the first administrator interactively. Bootstrap refuses to create an account if any user already exists:
+
+```bash
+docker compose exec api python -m pfin_server.bootstrap --email admin@example.com --name "PFIN Administrator"
+```
+
+Open `http://localhost:8000`, sign in with the administrator account and provision named investigators or viewers from **Investigation cases → Named users and roles**. New accounts must change their temporary password at first sign-in.
+
+For a production deployment, terminate HTTPS at a trusted reverse proxy, set `PFIN_COOKIE_SECURE=true`, expose the API only through that proxy, restrict PostgreSQL to the private container network and configure database backups.
 
 ### Python simulation
 
@@ -149,6 +171,37 @@ cmake --build build --config Release
 ```
 
 On Windows, run `build\Release\pfin-cpp.exe` when using a multi-configuration generator. See `pfin-cpp --help` for all options.
+
+## Identity and investigation case management
+
+The authenticated service is a same-origin FastAPI application mounted alongside the browser workspace. Its OpenAPI reference is available at `/api/docs` after the service starts.
+
+| Role | Case access | Case changes | User administration |
+|---|---|---|---|
+| Administrator | All cases | Create, update and reassign all cases | Create users, update roles/activation and reset passwords |
+| Investigator | Cases created by or assigned to that user | Create and update authorized cases; new cases are assigned to the creator | None |
+| Viewer | All cases | Read only | None |
+
+All write operations require the session-bound CSRF token. Session tokens are opaque, random, stored only as SHA-256 digests in PostgreSQL and delivered in an HttpOnly SameSite=Strict cookie. Passwords are hashed with Argon2. Accounts are provisioned by an administrator; no public registration endpoint exists. Temporary passwords must be changed before accessing cases.
+
+The initial Alembic migration creates `users`, `user_sessions`, `investigation_cases` and `audit_events`. Case list endpoints support query, status, priority, assignment, page/page-size and a fixed sort-field allowlist. Each case change records the actor, action, timestamp and changed-field names. The audit record intentionally does not duplicate case descriptions or other free-text contents.
+
+### API endpoints
+
+- `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout`, `POST /api/v1/auth/password`
+- `GET /api/v1/users`, `POST /api/v1/users`, `PATCH /api/v1/users/{user_id}`, `POST /api/v1/users/{user_id}/reset-password`
+- `GET /api/v1/cases`, `POST /api/v1/cases`, `GET /api/v1/cases/{case_id}`, `PATCH /api/v1/cases/{case_id}`, `GET /api/v1/cases/{case_id}/events`
+- `GET /health/live` and `GET /health/ready`
+
+### Migrations and server tests
+
+```bash
+alembic upgrade head
+python -m unittest tests.test_server_api -v
+python -m unittest discover -s tests -v
+```
+
+A PostgreSQL integration test runs automatically when `PFIN_DATABASE_URL` is configured. See [Identity and case management operations](docs/IDENTITY_AND_CASES.md) for the schema, role rules, deployment and backup guidance.
 
 ## Configuration
 
@@ -224,7 +277,7 @@ GitHub Actions runs these checks on pushes to `main`, pull requests targeting `m
 - The service worker uses same-origin requests only to cache the static app shell. It does not cache plan inputs or exported reports.
 - The optional browser save feature uses `localStorage` on the current device. Do not save sensitive information on a shared browser profile.
 - The CLI reads the selected JSON file and writes output only to the path requested.
-- No credentials, personal bank details or production integrations are included.
+- No bank connection or brokerage integration is included. Named accounts and case records are stored in PostgreSQL when the server mode is enabled.
 - `.env.example` documents that no environment variables are required. Real secrets must never be committed.
 - See [`SECURITY.md`](SECURITY.md) for vulnerability reporting and handling guidance.
 
@@ -255,7 +308,7 @@ Open `http://localhost:8080`. The service worker caches the application shell af
 ## Troubleshooting
 
 - **`ModuleNotFoundError: pfin`:** run the CLI from the repository root, or use `python main.py`.
-- **Browser page loads without styling or calculations:** serve the `web/` directory over HTTP rather than opening the file using an unsupported `file://` module context.
+- **Sign-in does not load:** run `docker compose ps`, inspect `docker compose logs api db`, and confirm the database readiness endpoint returns HTTP 200. The static file server alone does not provide the authenticated API.
 - **Invalid plan error:** check the field bounds in the configuration table. Rates are decimal values in JSON (for example, `0.07` means 7%).
 - **Projection takes time:** calculations run in a Web Worker where supported, keeping the interface interactive. Reduce `simulations` or `years` for a faster result; the engine intentionally exposes compute cost rather than hiding it.
 - **Offline mode is unavailable:** open the app over HTTPS or localhost, allow service workers for the site, and reload once after the initial cache installation.
