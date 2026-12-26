@@ -290,7 +290,11 @@ export function simulateRetirementDrawdown({
       if (!Number.isFinite(balance) || balance > MAX_MONEY * 1000) {
         throw new Error("Retirement projection exceeded the supported numeric range.");
       }
-      if (month % 12 === 0) checkpoints[Math.floor(month / 12)].push(balance);
+      if (month % 12 === 0) {
+        // Month 12 is the first year-end checkpoint, so its array index is zero.
+        const yearIndex = month / 12 - 1;
+        checkpoints[yearIndex].push(balance);
+      }
     }
     if (depletionMonth !== null) depletionMonths.push(depletionMonth);
     endingBalances.push(balance);

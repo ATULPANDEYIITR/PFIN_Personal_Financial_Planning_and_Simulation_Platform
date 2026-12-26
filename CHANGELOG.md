@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.2 — 2026-12-26
+
+- Moved Monte Carlo scenario runs and retirement drawdown simulations into a browser worker to keep the interface responsive.
+- Added an installable web app manifest, scalable icon and versioned service-worker cache for offline application-shell access.
+- Added worker-runtime and offline asset tests, expanded CI syntax validation, and gated Pages deployment on successful default-branch CI.
+- Improved form and table text readability and prevented report exports from presenting stale primary-plan results.
+
+
+## 1.1.1 — 2026-12-26
+
+- Fixed the browser retirement simulator's year-end checkpoint indexing, which caused the retirement calculation to fail at the first year-end.
+- Added regression coverage for multi-year retirement checkpoints and debt-only CLI option validation.
+- Tightened static browser resource policy and extended CI syntax checks for the calculation modules and browser tests.
+
+
 ## 1.1.0 — 2026-12-24
 
 - Added goal-based contribution solving with a deterministic month-end contribution benchmark.

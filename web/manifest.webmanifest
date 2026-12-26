@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "PFIN | Personal Financial Planning",
+  "short_name": "PFIN",
+  "description": "A private, local-first financial planning and scenario simulation workspace.",
+  "lang": "en-IN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "icons": [
+    {
+      "src": "./icons/pfin-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

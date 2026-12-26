@@ -166,3 +166,23 @@ test("both payoff strategies respect a configured simulation cap", () => {
   assert.equal(result.snowball.debtFree, false);
   assert.equal(result.avalanche.schedule.length, 1);
 });
+
+test("retirement simulator records every annual checkpoint", () => {
+  const result = simulateRetirementDrawdown({
+    initialPortfolio: 250000,
+    monthlyWithdrawal: 0,
+    years: 3,
+    annualReturn: 0,
+    annualVolatility: 0,
+    annualFee: 0,
+    annualInflation: 0,
+    simulations: 100,
+  });
+
+  assert.deepEqual(result.projections.map((row) => row.year), [1, 2, 3]);
+  assert.deepEqual(result.projections.map((row) => row.median), [250000, 250000, 250000]);
+  for (const row of result.projections) {
+    assert.ok(row.percentile10 <= row.median);
+    assert.ok(row.median <= row.percentile90);
+  }
+});
