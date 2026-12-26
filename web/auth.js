@@ -34,6 +34,13 @@ export async function apiRequest(path, options = {}) {
       : "Request failed (" + response.status + ")";
     const error = new Error(message);
     error.status = response.status;
+    if (
+      response.status === 401
+      && path !== "/api/v1/auth/login"
+      && path !== "/api/v1/auth/me"
+    ) {
+      window.location.reload();
+    }
     throw error;
   }
   return payload;
@@ -140,9 +147,7 @@ export function initializeAuthentication() {
     logoutButton.disabled = true;
     try {
       await apiRequest("/api/v1/auth/logout", { method: "POST" });
-      pendingUser = null;
-      loginForm.reset();
-      showGate("login");
+      window.location.reload();
     } catch (error) {
       setMessage(error.message || "Sign-out failed.", "error");
     } finally {
