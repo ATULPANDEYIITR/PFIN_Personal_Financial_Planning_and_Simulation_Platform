@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: pfin
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
-      - pfin_postgres_data:/var/lib/postgresql/data
+      - pfin_postgres_data:/var/lib/postgresql
     networks:
       - pfin_internal
     healthcheck:
