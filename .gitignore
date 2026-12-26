@@ -17,6 +17,9 @@ npm-debug.log*
 !.env.example
 *.pem
 *.key
+*.dump
+*.sqlite
+*.sqlite3
 
 # Editors and operating systems
 .DS_Store
@@ -38,4 +41,6 @@ dist/
 
 # Logs
 *.log
-\n# Local database volumes and exports\npostgres-data/\n
+
+# Local database volumes and exports
+postgres-data/
