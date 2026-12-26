@@ -1,33 +1,71 @@
 name: Deploy PFIN to GitHub Pages
 
 on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: github-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Publish static browser application
+    name: Publish validated static application
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Check out repository
+      - name: Check out the validated commit
         uses: actions/checkout@v7
-      - name: Configure Pages
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Recheck browser tests and application syntax
+        run: |
+          npm test
+          node --check web/app.js
+          node --check web/simulation.js
+          node --check web/planning.js
+          node --check web/worker-runtime.js
+          node --check web/simulation.worker.js
+          node --check web/service-worker.js
+
+      - name: Validate static application metadata
+        run: |
+          node --input-type=module -e "JSON.parse(await (await import('node:fs/promises')).readFile('web/manifest.webmanifest', 'utf8'))"
+          test -f web/index.html
+          test -f web/styles.css
+          test -f web/service-worker.js
+          test -f web/icons/pfin-icon.svg
+
+      - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
-      - name: Upload browser application
+
+      - name: Upload static application
         uses: actions/upload-pages-artifact@v5
         with:
           path: web
-      - name: Deploy to GitHub Pages
+
+      - name: Deploy application
         id: deployment
         uses: actions/deploy-pages@v5
