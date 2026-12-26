@@ -50,6 +50,9 @@ jobs:
           node --check web/simulation.js
           node --check web/planning.js
           node --check web/planning.test.js
+          node --check web/worker-runtime.js
+          node --check web/simulation.worker.js
+          node --check web/service-worker.js
 
   cpp:
     name: C++17 build and tests
