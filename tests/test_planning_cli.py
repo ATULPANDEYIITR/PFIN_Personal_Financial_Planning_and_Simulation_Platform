@@ -63,6 +63,10 @@ class AdvancedPlanTests(unittest.TestCase):
         })
         self.assertEqual(result["retirement"]["survival_probability"], 1.0)
 
+    def test_debt_options_are_rejected_without_debts_even_with_retirement(self):
+        with self.assertRaisesRegex(ValueError, "require a debts list"):
+            calculate_advanced_plan({"retirement": {}, "months_limit": 12})
+
 
 class AdvancedCliTests(unittest.TestCase):
     def test_cli_writes_json_report(self):
