@@ -30,12 +30,19 @@ def get_current_auth(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sign-in required")
 
     session = db.scalar(
-        select(UserSession).where(
-            UserSession.token_hash == token_digest(raw_token),
-            UserSession.expires_at > utc_now(),
-        )
+        select(UserSession).where(UserSession.token_hash == token_digest(raw_token))
     )
     if session is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session is invalid or expired")
+    # PostgreSQL preserves timezone-aware timestamps; SQLite test adapters may
+    # return naive datetimes for DateTime(timezone=True), so normalize before compare.
+    expires_at = session.expires_at
+    if expires_at.tzinfo is None:
+        from datetime import UTC
+        expires_at = expires_at.replace(tzinfo=UTC)
+    if expires_at <= utc_now():
+        db.delete(session)
+        db.commit()
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session is invalid or expired")
 
     user = db.get(User, session.user_id)
