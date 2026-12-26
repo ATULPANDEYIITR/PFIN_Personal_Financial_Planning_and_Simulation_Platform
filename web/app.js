@@ -1,10 +1,6 @@
-import { DEFAULT_PLAN, runSimulation } from "./simulation.js";
-import {
-  calculateEmergencyFund,
-  compareDebtPayoff,
-  requiredMonthlyContribution,
-  simulateRetirementDrawdown,
-} from "./planning.js";
+import { DEFAULT_PLAN, validatePlan } from "./simulation.js";
+import { calculateEmergencyFund, compareDebtPayoff } from "./planning.js";
+import { runWorkerTask } from "./worker-runtime.js";
 
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 0,
@@ -19,6 +15,48 @@ const exportButton = document.querySelector("#export-report");
 const tableBody = document.querySelector("#projection-rows");
 let latestResult = null;
 let advancedResults = {};
+let planRequestId = 0;
+let nextWorkerRequestId = 0;
+let calculationWorker = null;
+const pendingWorkerRequests = new Map();
+const submitButton = form.querySelector('button[type="submit"]');
+
+try {
+  if (typeof Worker !== "undefined") {
+    calculationWorker = new Worker(new URL("./simulation.worker.js", import.meta.url), { type: "module" });
+    calculationWorker.addEventListener("message", ({ data }) => {
+      const pending = pendingWorkerRequests.get(data?.id);
+      if (!pending) return;
+      pendingWorkerRequests.delete(data.id);
+      if (data.ok) pending.resolve(data.result);
+      else pending.reject(new Error(data.error || "The calculation could not be completed."));
+    });
+    calculationWorker.addEventListener("error", () => {
+      for (const pending of pendingWorkerRequests.values()) {
+        pending.reject(new Error("The background calculation worker stopped unexpectedly."));
+      }
+      pendingWorkerRequests.clear();
+      calculationWorker?.terminate();
+      calculationWorker = null;
+    });
+  }
+} catch {
+  calculationWorker = null;
+}
+
+function runBackgroundTask(task) {
+  if (!calculationWorker) return Promise.resolve().then(() => runWorkerTask(task));
+  return new Promise((resolve, reject) => {
+    const id = ++nextWorkerRequestId;
+    pendingWorkerRequests.set(id, { resolve, reject });
+    try {
+      calculationWorker.postMessage({ id, task });
+    } catch (error) {
+      pendingWorkerRequests.delete(id);
+      reject(error);
+    }
+  });
+}
 
 function readPlan() {
   const data = new FormData(form);
@@ -82,44 +120,13 @@ function drawChart(projections) {
   });
 }
 
-function renderAdvancedResults(plan) {
-  const goal = requiredMonthlyContribution({
-    targetAmount: plan.targetAmount,
-    initialBalance: plan.initialBalance,
-    years: plan.years,
-    annualReturn: plan.annualReturn,
-    annualFee: plan.annualFee,
-    currentMonthlyContribution: plan.monthlyContribution,
-  });
+function renderAdvancedResults(goal, scenarioResults) {
   document.querySelector("#required-contribution").textContent = currency.format(goal.requiredMonthlyContribution);
   document.querySelector("#contribution-gap").textContent = currency.format(goal.monthlyContributionGap);
   document.querySelector("#current-contribution-value").textContent = currency.format(goal.projectedValueWithCurrentContribution);
   setStatus(document.querySelector("#goal-planner-status"),
     "Deterministic benchmark using the current return and fee assumptions. It does not include return volatility.", "info");
 
-  const scenarioCases = [
-    { name: "Conservative", rate: Math.max(-0.949, plan.annualReturn - 0.02) },
-    { name: "Base case", rate: plan.annualReturn },
-    { name: "Higher return", rate: Math.min(1, plan.annualReturn + 0.02) },
-  ];
-  // Run each case separately so all assumptions except the return remain unchanged.
-  const scenarioResults = scenarioCases.map((scenario) => {
-    const result = runSimulation({
-      monthlyIncome: plan.monthlyIncome,
-      monthlyExpenses: plan.monthlyExpenses,
-      initialBalance: plan.initialBalance,
-      monthlyContribution: plan.monthlyContribution,
-      targetAmount: plan.targetAmount,
-      years: plan.years,
-      annualReturn: scenario.rate,
-      annualVolatility: plan.annualVolatility,
-      annualInflation: plan.annualInflation,
-      annualFee: plan.annualFee,
-      simulations: plan.simulations,
-      seed: plan.seed,
-    });
-    return { name: scenario.name, annualReturn: scenario.rate, ...result };
-  });
   const body = document.querySelector("#scenario-rows");
   body.replaceChildren();
   for (const scenario of scenarioResults) {
@@ -138,10 +145,10 @@ function renderAdvancedResults(plan) {
     body.append(row);
   }
   advancedResults.goalContribution = goal;
-  advancedResults.scenarios = scenarioResults.map(({ projections, ...summary }) => summary);
+  advancedResults.scenarios = scenarioResults;
 }
 
-function renderResult(result, plan) {
+function renderResult(result, plan, advanced) {
   latestResult = { assumptions: plan, ...result };
   exportButton.disabled = false;
   document.querySelector("#goal-probability").textContent = `${number.format(result.goalProbability * 100)}%`;
@@ -162,19 +169,28 @@ function renderResult(result, plan) {
     tableBody.append(tr);
   }
   drawChart(result.projections);
-  renderAdvancedResults(plan);
+  renderAdvancedResults(advanced.goalContribution, advanced.scenarios);
   setStatus(status, "Simulation complete. Results are calculated in this browser.", "success");
 }
 
-function runFromForm() {
+async function runFromForm() {
+  const requestId = ++planRequestId;
   latestResult = null;
   exportButton.disabled = true;
+  submitButton.disabled = true;
+  setStatus(status, "Running simulations in the background. You can continue using the page.", "info");
+
   try {
     const plan = readPlan();
-    const result = runSimulation(plan);
-    renderResult(result, plan);
+    const output = await runBackgroundTask({ type: "dashboard", plan });
+    if (requestId !== planRequestId) return;
+    renderResult(output.simulation, plan, output);
   } catch (error) {
-    setStatus(status, error.message || "The plan could not be simulated.", "error");
+    if (requestId === planRequestId) {
+      setStatus(status, error.message || "The plan could not be simulated.", "error");
+    }
+  } finally {
+    if (requestId === planRequestId) submitButton.disabled = false;
   }
 }
 
@@ -200,10 +216,13 @@ function runEmergencyPlanner() {
   }
 }
 
-function runRetirementPlanner() {
+async function runRetirementPlanner() {
   const output = document.querySelector("#retirement-status");
+  const button = document.querySelector("#calculate-retirement");
+  button.disabled = true;
+  setStatus(output, "Running the retirement stress test in the background…", "info");
   try {
-    const result = simulateRetirementDrawdown({
+    const inputs = {
       initialPortfolio: Number(document.querySelector("#retirement-portfolio").value),
       monthlyWithdrawal: Number(document.querySelector("#retirement-withdrawal").value),
       years: Number(document.querySelector("#retirement-years").value),
@@ -213,7 +232,8 @@ function runRetirementPlanner() {
       annualFee: Number(document.querySelector("#retirement-fee").value) / 100,
       simulations: Number(document.querySelector("#retirement-simulations").value),
       seed: Number(document.querySelector("#retirement-seed").value),
-    });
+    };
+    const result = await runBackgroundTask({ type: "retirement", inputs });
     document.querySelector("#retirement-survival").textContent = `${number.format(result.survivalProbability * 100)}%`;
     document.querySelector("#retirement-depletion").textContent = `${number.format(result.depletionProbability * 100)}%`;
     document.querySelector("#retirement-depletion-month").textContent = result.medianDepletionMonth === null
@@ -239,7 +259,9 @@ function runRetirementPlanner() {
     advancedResults.retirement = result;
     setStatus(output, "Withdrawal stress test completed. Survival means every scheduled withdrawal was fully funded.", "success");
   } catch (error) {
-    setStatus(output, error.message, "error");
+    setStatus(output, error.message || "The retirement stress test could not be completed.", "error");
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -295,6 +317,14 @@ form.addEventListener("submit", (event) => {
   runFromForm();
 });
 
+form.addEventListener("input", () => {
+  planRequestId += 1;
+  latestResult = null;
+  exportButton.disabled = true;
+  submitButton.disabled = false;
+  setStatus(status, "Assumptions changed. Run the simulation to refresh the report.", "info");
+});
+
 sampleButton.addEventListener("click", () => {
   populate(DEFAULT_PLAN);
   runFromForm();
@@ -314,7 +344,7 @@ resetButton.addEventListener("click", () => {
 saveButton.addEventListener("click", () => {
   try {
     const plan = readPlan();
-    runSimulation(plan);
+    validatePlan(plan);
     localStorage.setItem("pfin-plan-v1", JSON.stringify(plan));
     setStatus(status, "Plan saved on this device only.", "success");
   } catch (error) {
@@ -325,6 +355,23 @@ saveButton.addEventListener("click", () => {
 document.querySelector("#calculate-emergency").addEventListener("click", runEmergencyPlanner);
 document.querySelector("#calculate-debt").addEventListener("click", runDebtPlanner);
 document.querySelector("#calculate-retirement").addEventListener("click", runRetirementPlanner);
+
+for (const selector of ["#emergency-expenses", "#emergency-reserve", "#emergency-months", "#emergency-contribution"]) {
+  document.querySelector(selector).addEventListener("input", () => { delete advancedResults.emergencyFund; });
+}
+for (const selector of [
+  "#debt-one-name", "#debt-one-balance", "#debt-one-rate", "#debt-one-minimum",
+  "#debt-two-name", "#debt-two-balance", "#debt-two-rate", "#debt-two-minimum",
+  "#debt-three-name", "#debt-three-balance", "#debt-three-rate", "#debt-three-minimum", "#debt-extra",
+]) {
+  document.querySelector(selector).addEventListener("input", () => { delete advancedResults.debtPayoff; });
+}
+for (const selector of [
+  "#retirement-portfolio", "#retirement-withdrawal", "#retirement-years", "#retirement-return",
+  "#retirement-volatility", "#retirement-inflation", "#retirement-fee", "#retirement-simulations", "#retirement-seed",
+]) {
+  document.querySelector(selector).addEventListener("input", () => { delete advancedResults.retirement; });
+}
 
 exportButton.addEventListener("click", () => {
   if (!latestResult) return;
@@ -339,7 +386,7 @@ exportButton.addEventListener("click", () => {
   link.href = url;
   link.download = "pfin-advanced-planning-report.json";
   link.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   setStatus(status, "Advanced planning report exported as JSON.", "success");
 });
 
@@ -349,6 +396,40 @@ try {
 } catch {
   populate(DEFAULT_PLAN);
 }
+const installButton = document.querySelector("#install-app");
+let deferredInstallPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installButton.hidden = false;
+});
+
+installButton.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) return;
+  const promptEvent = deferredInstallPrompt;
+  deferredInstallPrompt = null;
+  installButton.hidden = true;
+  try {
+    await promptEvent.prompt();
+    await promptEvent.userChoice;
+  } catch {
+    setStatus(status, "The browser could not start the installation prompt.", "error");
+  }
+});
+
+window.addEventListener("appinstalled", () => {
+  setStatus(status, "PFIN has been installed on this device.", "success");
+});
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(() => {
+      // Offline support is an enhancement; the online application remains usable.
+    });
+  });
+}
+
 runFromForm();
 runEmergencyPlanner();
 runDebtPlanner();
