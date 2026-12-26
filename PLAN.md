@@ -1,43 +1,41 @@
 # PFIN Delivery Plan
 
-## Definition of done
+## Release 1.2.0: Named-user authentication and investigation cases
 
-- [x] Preserve the original repository state and history.
-- [x] Provide strict, bounded financial-plan validation.
-- [x] Implement reproducible Monte Carlo savings projections and percentile summaries.
-- [x] Provide a responsive browser workspace with accessible form controls and result states.
-- [x] Keep financial calculations local to the browser.
-- [x] Provide JSON CLI input/output and working sample plans.
-- [x] Retain and improve the C++17 deterministic reference calculator.
-- [x] Add Python, JavaScript and C++ automated tests.
-- [x] Add GitHub Actions CI for all implemented runtimes.
-- [x] Add goal contribution, emergency reserve, debt payoff and retirement calculators.
-- [x] Add worker-based execution for long-running browser calculations.
-- [x] Add install manifest, application icon and offline static-shell cache.
-- [x] Add browser security policy and document local-storage/export boundaries.
-- [x] Gate Pages deployment on successful default-branch CI and revalidate assets before publish.
-- [x] Update README, security policy, changelog, progress record and version metadata for 1.1.2.
-- [x] Confirm all GitHub Actions jobs pass for the current candidate: Python 42/42, JavaScript 31/31, C++ 2/2.
-- [ ] Enable GitHub Pages in repository settings and verify a successful live deployment.
-- [ ] Perform real-browser end-to-end checks for mobile layout, worker interaction, installation and offline reload.
+- [x] Preserve the original repository history and keep development on a dedicated branch.
+- [x] Retain the financial planning, Monte Carlo, retirement, CLI and C++17 capabilities.
+- [x] Add administrator-provisioned named accounts; no public self-registration.
+- [x] Hash passwords with Argon2 and issue opaque, revocable server-side sessions.
+- [x] Require CSRF validation for mutating authenticated API requests.
+- [x] Force a password change for newly provisioned and reset accounts.
+- [x] Enforce administrator, investigator and viewer permissions in the API.
+- [x] Add PostgreSQL users, sessions, investigation cases and audit-event tables.
+- [x] Add case creation, detail, assignment, lifecycle, filters, pagination and audit history.
+- [x] Add administrator user provisioning, activation/role changes and password reset.
+- [x] Integrate sign-in, password change, case register and user administration into the browser app.
+- [x] Add Docker Compose, PostgreSQL health checks, Alembic migration and first-admin bootstrap.
+- [x] Add API authorization tests and a live PostgreSQL persistence integration test.
+- [x] Document role boundaries, deployment, backups, security limitations and troubleshooting.
+- [x] Verify GitHub Actions on the implementation commit: Python 50/50, JavaScript 31/31, C++17/CTest 2/2, including a successful PostgreSQL 18 migration and persistence test.
+- [ ] Review and merge PR #2 after reviewing the final branch diff.
+- [ ] Deploy the complete API and PostgreSQL service behind HTTPS on private infrastructure.
+- [ ] Run browser-based end-to-end tests for sign-in, account switching, case workflows and responsive layouts.
 
-## Prioritized milestones
+## Next prioritized milestones
 
-1. **Safe baseline:** preserve repository history and avoid overwriting existing user changes.
-2. **Simulation core:** strict input validation, deterministic random seed, bounded Monte Carlo model, inflation-adjusted reporting and CLI.
-3. **User experience:** responsive local-first dashboard, chart, annual table, optional local save and JSON export.
-4. **Portable tools:** Python CLI, advanced planning CLI and C++17 deterministic reference calculator.
-5. **Quality and security:** Python, JavaScript and CTest coverage; CI; CSP; local-data boundaries; security guidance.
-6. **Advanced planning:** goal contribution solver, emergency reserve, debt payoff comparison, return sensitivity and retirement drawdown.
-7. **Application readiness:** Web Worker execution, installable web-app metadata, offline application-shell cache and CI-gated Pages workflow.
-8. **Publication:** enable GitHub Pages in repository settings, merge validated code to `main`, then verify the deployment URL and real-browser behavior.
+1. **Operational controls:** add gateway/API rate limits, MFA and a documented account recovery process.
+2. **Case data governance:** agree retention, archival, deletion and data-classification policy before adding attachments or evidence files.
+3. **Sensitive data protection:** evaluate field-level encryption and key management if case descriptions may contain regulated or restricted data.
+4. **Audit integrity:** define a privileged audit-export and external retention approach; current application audit rows are not tamper-proof.
+5. **Production operations:** set up monitoring, backup automation, restore drills, secret management and release/migration rollback procedures.
+6. **Quality:** add real-browser end-to-end tests and run independent security review before production use.
 
-## Model and product boundaries
+## Architecture and product boundaries
 
-- Keep the runtime dependency-free: Python standard library, browser-native JavaScript and C++17.
-- Treat return, volatility, inflation and fee values as user-entered assumptions; do not present simulated output as a forecast or advice.
-- Add contributions at month-end. Convert annual effective return to a monthly effective rate and scale annual volatility by the square root of 12.
-- Use seeded pseudo-random generators so the same inputs are reproducible within each implementation.
-- Keep browser data on the device. No account, analytics, bank connection, external API or server-side data store is introduced.
-- Avoid unrelated account aggregation, jurisdiction-specific tax calculations or brokerage integrations.
-- Disclose simplifications in debt and retirement models and keep advanced calculations reproducible for the same inputs.
+- Financial planning assumptions and calculations remain local to the browser or the Python CLI. PFIN does not connect to banks, brokerages or financial-data providers.
+- Identity, sessions, investigation cases and audit events are persisted by the optional same-origin FastAPI/PostgreSQL service.
+- Keep the browser native and lightweight; the API uses explicit Python dependencies from `requirements-server.txt`.
+- Treat return, volatility, inflation and fee values as user-entered assumptions; do not present simulation output as a forecast or investment advice.
+- Keep role checks on the API. Browser visibility is not an authorization boundary.
+- Treat investigation content as sensitive. Do not claim compliance or suitability for regulated/classified use without independent assessment.
+- GitHub Pages can publish only the static shell; it cannot host FastAPI or PostgreSQL. The complete authenticated application requires the API/database deployment.
