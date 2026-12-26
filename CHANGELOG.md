@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1 — 2026-12-26
+
+- Fixed the browser retirement simulator's year-end checkpoint indexing, which caused the retirement calculation to fail at the first year-end.
+- Added regression coverage for multi-year retirement checkpoints and debt-only CLI option validation.
+- Tightened static browser resource policy and extended CI syntax checks for the calculation modules and browser tests.
+
+
 ## 1.1.0 — 2026-12-24
 
 - Added goal-based contribution solving with a deterministic month-end contribution benchmark.
