@@ -1,10 +1,6 @@
 name: Deploy static PFIN shell preview (no API)
 
 on:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -17,10 +13,7 @@ concurrency:
 jobs:
   deploy:
     name: Publish validated static application
-    if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch == 'main')
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -44,6 +37,8 @@ jobs:
         run: |
           npm test
           node --check web/app.js
+          node --check web/auth.js
+          node --check web/cases.js
           node --check web/simulation.js
           node --check web/planning.js
           node --check web/worker-runtime.js
