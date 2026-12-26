@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(PFIN_Personal_Financial_Planning_and_Simulation_Platform
-    VERSION 1.0.0
+    VERSION 1.1.1
     DESCRIPTION "A transparent personal financial planning and simulation toolkit"
     LANGUAGES CXX
 )
