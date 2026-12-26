@@ -8,7 +8,7 @@ PFIN is a personal financial planning and case-management application. Its finan
 
 - **Browser dashboard:** edit income, expenses, starting investments, monthly contributions, target amount and time horizon.
 - **Responsive calculation workers:** Monte Carlo scenarios and retirement drawdown run in a Web Worker so long simulations do not block page interactions.
-- **Installable offline app:** a web app manifest and versioned service worker cache the static application shell for repeat and offline visits after the first successful load.
+- **Installable application shell:** a web app manifest and versioned service worker cache static assets. Authentication and case records require the live API and are not available offline.
 - **Monte Carlo analysis:** model uncertain monthly returns and inspect 10th, median and 90th percentile outcomes.
 - **Goal probability:** estimate the share of simulated paths that finish at or above the entered nominal target.
 - **Inflation-aware view:** compare the median ending balance with its purchasing-power equivalent in today's money.
@@ -82,7 +82,7 @@ PFIN is a personal financial planning and case-management application. Its finan
 - Node.js 20 or newer for JavaScript tests (Node's built-in test runner; no npm packages).
 - CMake 3.20+ and a C++17 compiler for the C++ calculator.
 - A modern browser with ES module and Web Worker support for the full dashboard.
-- HTTPS (or localhost) is required for service-worker installation and offline/PWA capabilities. The app remains usable without service-worker support.
+- HTTPS (or localhost) is required for service-worker installation and PWA capabilities. Case data and identity sessions require a live API/database connection; only static shell resources are cached.
 
 No third-party Python or JavaScript runtime dependencies are required. No `.env` values or API keys are needed.
 
@@ -273,37 +273,34 @@ GitHub Actions runs these checks on pushes to `main`, pull requests targeting `m
 
 ## Privacy and security
 
-- The application does not connect to banks, brokerages or third-party APIs and does not send financial inputs to a server.
-- The service worker uses same-origin requests only to cache the static app shell. It does not cache plan inputs or exported reports.
+- The financial-planning calculators do not connect to banks, brokerages or third-party APIs and do not send financial inputs to the server.
+- Signed-in case records are sent to the same-origin API and persisted in PostgreSQL.
+- The service worker caches static assets only. It does not cache API responses, login results, session credentials or case records.
 - The optional browser save feature uses `localStorage` on the current device. Do not save sensitive information on a shared browser profile.
 - The CLI reads the selected JSON file and writes output only to the path requested.
 - No bank connection or brokerage integration is included. Named accounts and case records are stored in PostgreSQL when the server mode is enabled.
-- `.env.example` documents that no environment variables are required. Real secrets must never be committed.
+- `.env.example` documents the PostgreSQL password, cookie security and session-lifetime settings. Real secrets must never be committed.
 - See [`SECURITY.md`](SECURITY.md) for vulnerability reporting and handling guidance.
 
 ## Deployment
 
-The browser application is static and can be hosted by any HTTPS static-file host. Publish the contents of `web/` as the site root. The application uses relative asset paths and can be hosted at a project subpath (for example, a GitHub Pages project site).
+The full 1.2.0 application requires the FastAPI service and PostgreSQL database to be reachable from the same origin as the browser workspace. Use the Docker Compose deployment in **Quick start** for a complete local installation.
+
+For production, run the API and database on private infrastructure behind a trusted HTTPS reverse proxy. Set `PFIN_COOKIE_SECURE=true`, use a deployment secret manager, add gateway-level rate limiting, restrict database access and configure encrypted backups. The included Compose file binds the API to localhost and does not publish the PostgreSQL port.
 
 ### GitHub Pages
 
-1. In repository **Settings → Pages**, set **Build and deployment → Source** to **GitHub Actions**. This one-time setting is required because the repository currently has GitHub Pages disabled.
-2. Merge the validated application changes into `main`.
-3. The `CI` workflow runs Python, browser and C++ checks. After the complete workflow succeeds on `main`, `.github/workflows/pages.yml` automatically publishes the `web/` directory.
-4. A maintainer can also run **Deploy PFIN to GitHub Pages** manually from the Actions tab. The workflow rechecks the browser tests and static app metadata before publishing.
-5. GitHub Actions exposes the published URL in the `github-pages` deployment environment.
+GitHub Pages is a static-file host and cannot run the FastAPI API or PostgreSQL database. Publishing only `web/` produces a static shell; the login gate and case-management functions will not work without a separately deployed same-origin API. The manual Pages workflow is retained only for static-shell previews and is **not** a complete PFIN 1.2.0 deployment.
 
-The connected GitHub interface can push source changes and inspect Actions, but it cannot enable the repository Pages setting. A live deployment is therefore not claimed until the one-time Pages setting is enabled and the deployment workflow succeeds.
+### Static asset preview
 
-### Local HTTPS-equivalent preview
-
-For development, localhost is treated as a secure context by modern browsers:
+A static server can still be used to inspect styling and client assets, but authentication and data endpoints will not be available:
 
 ```bash
 python -m http.server 8080 --directory web
 ```
 
-Open `http://localhost:8080`. The service worker caches the application shell after its first successful installation. Browser privacy settings or private-browsing modes may restrict persistence and offline storage.
+Open `http://localhost:8080`. The page will report that its API is unavailable until served by the authenticated application service.
 
 ## Troubleshooting
 
@@ -311,7 +308,7 @@ Open `http://localhost:8080`. The service worker caches the application shell af
 - **Sign-in does not load:** run `docker compose ps`, inspect `docker compose logs api db`, and confirm the database readiness endpoint returns HTTP 200. The static file server alone does not provide the authenticated API.
 - **Invalid plan error:** check the field bounds in the configuration table. Rates are decimal values in JSON (for example, `0.07` means 7%).
 - **Projection takes time:** calculations run in a Web Worker where supported, keeping the interface interactive. Reduce `simulations` or `years` for a faster result; the engine intentionally exposes compute cost rather than hiding it.
-- **Offline mode is unavailable:** open the app over HTTPS or localhost, allow service workers for the site, and reload once after the initial cache installation.
+- **Signed-in case data is unavailable offline:** the service worker caches only the static shell. Authentication and case records require the live API and PostgreSQL service.
 - **C++ executable is missing:** complete the CMake build and check the generator-specific output directory (`build/` or `build/Release/`).
 
 ## License

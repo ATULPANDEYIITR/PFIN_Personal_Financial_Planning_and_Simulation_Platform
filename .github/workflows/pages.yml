@@ -1,4 +1,4 @@
-name: Deploy PFIN to GitHub Pages
+name: Deploy static PFIN shell preview (no API)
 
 on:
   workflow_run:
