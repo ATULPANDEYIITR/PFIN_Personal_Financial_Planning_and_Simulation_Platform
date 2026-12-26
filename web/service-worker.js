@@ -1,10 +1,12 @@
 const CACHE_PREFIX = "pfin-app-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}1.1.2`;
+const CACHE_NAME = `${CACHE_PREFIX}1.2.0`;
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./auth.js",
+  "./cases.js",
   "./simulation.js",
   "./planning.js",
   "./worker-runtime.js",

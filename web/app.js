@@ -1,6 +1,7 @@
 import { DEFAULT_PLAN, validatePlan } from "./simulation.js";
 import { calculateEmergencyFund, compareDebtPayoff } from "./planning.js";
 import { runWorkerTask } from "./worker-runtime.js";
+import { initializeAuthentication } from "./auth.js";
 
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 0,
@@ -439,6 +440,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   });
 }
 
+initializeAuthentication();
 runFromForm();
 runEmergencyPlanner();
 runDebtPlanner();

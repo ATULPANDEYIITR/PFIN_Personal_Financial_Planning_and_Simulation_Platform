@@ -374,7 +374,6 @@ export function initializeCaseWorkspace(user, api) {
     loadUsers();
   }
 
-  document.querySelector("#show-cases").addEventListener("click", loadCases);
   window.addEventListener("pfin:cases-visible", loadCases);
   loadCases();
 }
