@@ -51,6 +51,7 @@ export function initializeAuthentication() {
   const logoutButton = document.querySelector("#logout-button");
   const showDashboardButton = document.querySelector("#show-dashboard");
   const showCasesButton = document.querySelector("#show-cases");
+  const caseWorkspace = document.querySelector("#case-workspace");
   const sessionUser = document.querySelector("#session-user");
 
   let pendingUser = null;
@@ -77,6 +78,7 @@ export function initializeAuthentication() {
     gate.hidden = true;
     shell.hidden = false;
     shell.dataset.view = "dashboard";
+    caseWorkspace.hidden = true;
     sessionUser.textContent = user.display_name + " · " + user.role;
     if (!workspaceInitialized) {
       initializeCaseWorkspace(user, apiRequest);
@@ -150,9 +152,11 @@ export function initializeAuthentication() {
 
   showDashboardButton.addEventListener("click", () => {
     shell.dataset.view = "dashboard";
+    caseWorkspace.hidden = true;
   });
   showCasesButton.addEventListener("click", () => {
     shell.dataset.view = "cases";
+    caseWorkspace.hidden = false;
     window.dispatchEvent(new CustomEvent("pfin:cases-visible"));
   });
 
