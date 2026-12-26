@@ -16,6 +16,7 @@ const tableBody = document.querySelector("#projection-rows");
 let latestResult = null;
 let advancedResults = {};
 let planRequestId = 0;
+let retirementRequestId = 0;
 let nextWorkerRequestId = 0;
 let calculationWorker = null;
 const pendingWorkerRequests = new Map();
@@ -217,6 +218,7 @@ function runEmergencyPlanner() {
 }
 
 async function runRetirementPlanner() {
+  const requestId = ++retirementRequestId;
   const output = document.querySelector("#retirement-status");
   const button = document.querySelector("#calculate-retirement");
   button.disabled = true;
@@ -234,6 +236,7 @@ async function runRetirementPlanner() {
       seed: Number(document.querySelector("#retirement-seed").value),
     };
     const result = await runBackgroundTask({ type: "retirement", inputs });
+    if (requestId !== retirementRequestId) return;
     document.querySelector("#retirement-survival").textContent = `${number.format(result.survivalProbability * 100)}%`;
     document.querySelector("#retirement-depletion").textContent = `${number.format(result.depletionProbability * 100)}%`;
     document.querySelector("#retirement-depletion-month").textContent = result.medianDepletionMonth === null
@@ -259,9 +262,11 @@ async function runRetirementPlanner() {
     advancedResults.retirement = result;
     setStatus(output, "Withdrawal stress test completed. Survival means every scheduled withdrawal was fully funded.", "success");
   } catch (error) {
-    setStatus(output, error.message || "The retirement stress test could not be completed.", "error");
+    if (requestId === retirementRequestId) {
+      setStatus(output, error.message || "The retirement stress test could not be completed.", "error");
+    }
   } finally {
-    button.disabled = false;
+    if (requestId === retirementRequestId) button.disabled = false;
   }
 }
 
@@ -370,7 +375,11 @@ for (const selector of [
   "#retirement-portfolio", "#retirement-withdrawal", "#retirement-years", "#retirement-return",
   "#retirement-volatility", "#retirement-inflation", "#retirement-fee", "#retirement-simulations", "#retirement-seed",
 ]) {
-  document.querySelector(selector).addEventListener("input", () => { delete advancedResults.retirement; });
+  document.querySelector(selector).addEventListener("input", () => {
+    retirementRequestId += 1;
+    delete advancedResults.retirement;
+    document.querySelector("#calculate-retirement").disabled = false;
+  });
 }
 
 exportButton.addEventListener("click", () => {
