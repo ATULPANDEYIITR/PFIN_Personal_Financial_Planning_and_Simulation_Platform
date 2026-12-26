@@ -1,58 +1,59 @@
 # PFIN Implementation Progress
 
-## Current release candidate
+## Current development candidate
 
 - Product: PFIN — Personal Financial Planning & Simulation Platform
-- Candidate version: 1.1.2
+- Candidate version: 1.2.0
 - Repository: https://github.com/ATULPANDEYIITR/PFIN_Personal_Financial_Planning_and_Simulation_Platform
-- Development branch: `fix/browser-retirement-drawdown-checkpoints`
-- Pull request: [#1 — production-readiness, retirement fix and browser deployment improvements](https://github.com/ATULPANDEYIITR/PFIN_Personal_Financial_Planning_and_Simulation_Platform/pull/1)
-- Validated branch head: `36c3e0f977325f495b54cf3c09e84ad12cb85387`
-- Comparison against `main`: 29 commits ahead, 0 behind at the latest inspection.
-- The pull request remains open; `main` has not yet been updated by this candidate.
+- Development branch: `feature/postgres-auth-case-management`
+- Pull request: [#2 — named-user authentication, role-based access and PostgreSQL investigation cases](https://github.com/ATULPANDEYIITR/PFIN_Personal_Financial_Planning_and_Simulation_Platform/pull/2)
+- Latest documentation/Pages-preview branch head before this progress update: `273d92edfda1d60f9447827978a90bbe2c0da1d2`
+- PR #2 remains open and mergeable. The `main` branch has not been changed by this feature branch.
 
 ## Delivered capabilities
 
-- Validated financial-plan inputs and reproducible Monte Carlo savings projections.
-- Browser dashboard for cash flow, starting balance, contribution, target and horizon assumptions.
-- Goal probability, annual percentile ranges, inflation-adjusted median and cash-flow surplus view.
-- Deterministic goal-contribution benchmark and return-sensitivity scenarios.
-- Emergency reserve runway calculator.
-- Avalanche and snowball debt payoff comparisons with month-by-month schedules.
-- Retirement drawdown simulation with inflation-stepped withdrawals and survival/depletion reporting.
-- Python JSON CLIs and example plans.
-- C++17 deterministic reference calculator.
-- Browser calculation Web Worker for the main dashboard and retirement stress test.
-- Installable web-app manifest and versioned service-worker cache for the static application shell.
-- Same-origin browser security policy, local-only processing and optional device-local plan persistence.
-- GitHub Actions validation and a Pages workflow gated on successful CI for `main`.
+### Financial planning foundation
 
-## Current validation
+- Strict financial-plan validation and reproducible Monte Carlo savings projections.
+- Browser dashboard, percentiles, goal probability, inflation-adjusted median and cash-flow surplus.
+- Goal contribution benchmark, emergency reserve, debt payoff comparison, return sensitivity and retirement drawdown.
+- Python JSON CLIs and sample plans; independent C++17 deterministic reference calculator.
+- Worker-based browser computation and an installable static application shell.
 
-GitHub Actions run [#29](https://github.com/ATULPANDEYIITR/PFIN_Personal_Financial_Planning_and_Simulation_Platform/actions/runs/51911987442), for commit `36c3e0f977325f495b54cf3c09e84ad12cb85387`, completed successfully:
+### Named-user and case management
 
-- Python: 42 tests passed.
+- Administrator-provisioned named accounts. There is no public registration endpoint.
+- Argon2 password hashing, opaque server-side sessions, HttpOnly/SameSite cookies and session-bound CSRF validation.
+- Forced first-login password changes and administrator password resets.
+- API-enforced administrator, investigator and viewer roles.
+- PostgreSQL tables and Alembic migration for users, sessions, investigation cases and audit events.
+- Case ownership/assignment, status, priority, filtering, pagination, detail editing and activity history.
+- Administrator browser UI for account creation, role/activation changes and temporary password resets.
+- Same-origin FastAPI service, Docker Compose deployment baseline, health checks and interactive first-administrator bootstrap.
+
+## Verified CI
+
+GitHub Actions run [#32](https://github.com/ATULPANDEYIITR/PFIN_Personal_Financial_Planning_and_Simulation_Platform/actions/runs/51929728204), for implementation commit `dbf3b275e3d1e4b8d65789f2dedc474560f98bb7`, completed successfully:
+
+- Python: 50 tests passed.
+- PostgreSQL 18: database service started, Alembic migration `20261226_01` applied and the PostgreSQL login/case/audit persistence integration test passed.
 - JavaScript: 31 tests passed, 0 failed.
 - C++17: build succeeded and 2/2 CTest tests passed.
-- Browser JavaScript and worker/service-worker syntax checks passed.
-- Python sample-plan and advanced-plan CLI jobs passed.
+- Docker Compose configuration validation passed.
+- Existing financial sample-plan and advanced-plan CLI jobs passed.
+- Browser and service-worker JavaScript syntax checks passed.
 
-The tests validate calculation modules, worker task dispatch and static PWA metadata/assets. They are not a substitute for a real-browser, cross-device end-to-end test.
+The later tail commits after the verified implementation commit update documentation, the Pages preview workflow, the static-page privacy disclosure and ignore rules. A new CI run has not yet been observed for those final documentation/preview commits. The feature and PostgreSQL integration code itself is covered by the successful run above.
 
-## Deployment readiness
+## Deployment status and limitations
 
-- The Pages workflow publishes only after a successful `CI` workflow run on `main`.
-- Manual Pages deployment is restricted to the `main` branch.
-- The workflow re-runs browser tests and validates the manifest and required application files before uploading `web/`.
-- Repository metadata currently reports GitHub Pages as disabled (`has_pages=false`). Enable **Settings → Pages → Build and deployment → Source → GitHub Actions** once. A successful live deployment has not yet been observed.
-- No server, database, bank API, external service, credential or third-party runtime dependency has been added.
+- The complete application is packaged as a same-origin FastAPI service and PostgreSQL 18 Docker Compose stack. Use the root README and `docs/IDENTITY_AND_CASES.md` for the local setup, first-admin bootstrap, migration and backup commands.
+- The API binds to localhost by default; HTTPS, `PFIN_COOKIE_SECURE=true`, reverse-proxy/API rate limiting and private database hosting are required for production.
+- GitHub Pages is a static-only preview and cannot run the API or PostgreSQL service. The Pages workflow is manual-only and does not claim to deploy the authenticated product.
+- MFA, password recovery, built-in rate limiting, case attachments, field-level encryption, retention automation and tamper-proof audit storage are not implemented.
+- No real-browser end-to-end test or independent security assessment has been run.
+- No production deployment or live customer-data environment is claimed.
 
-## Remaining verification
+## Product boundaries
 
-1. Enable GitHub Pages in repository settings and verify the deployment environment reports a successful published URL after the validated changes reach `main`.
-2. Run a real-browser smoke test for install prompting, worker execution, mobile layout and offline reload. Browser automation was not available in the current connected execution environment.
-3. Complete a manual security/privacy review before using the public static app with any personally identifying or sensitive financial data.
-
-## Engineering boundaries
-
-PFIN is an educational planning and scenario-analysis tool. It is not a financial adviser, investment recommendation engine, bank aggregation product or forecast. All outcomes are conditional on user-entered simplified assumptions.
+PFIN is an educational planning and scenario-analysis product, not a forecast or investment recommendation engine. Financial calculations remain in the browser/CLI. Investigation records are persisted in PostgreSQL and must be handled according to the deploying organization's data-classification, access, retention and backup policies.

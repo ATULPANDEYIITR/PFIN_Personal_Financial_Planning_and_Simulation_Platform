@@ -22,6 +22,8 @@ test("offline shell precaches every runtime dependency used by the app", async (
     "index.html",
     "styles.css",
     "app.js",
+    "auth.js",
+    "cases.js",
     "simulation.js",
     "planning.js",
     "worker-runtime.js",
@@ -42,6 +44,8 @@ test("entry page uses local assets and declares worker and manifest permissions"
   assert.match(html, /worker-src 'self'/);
   assert.match(html, /connect-src 'self'/);
   assert.match(html, /id="install-app"/);
+  assert.match(html, /id="auth-gate"/);
+  assert.match(html, /id="case-workspace"/);
   assert.doesNotMatch(html, /<script[^>]+src="https?:\/\//i);
   assert.doesNotMatch(html, /<link[^>]+href="https?:\/\//i);
 });

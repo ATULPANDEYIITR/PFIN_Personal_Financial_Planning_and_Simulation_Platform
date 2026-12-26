@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 — 2026-12-26
+
+- Added administrator-provisioned named-user accounts with Argon2 password hashing, opaque server-side sessions, CSRF checks and mandatory first-use password changes.
+- Added administrator, investigator and viewer roles with API-enforced case visibility and mutation permissions.
+- Added PostgreSQL identity, session, investigation-case and audit-event tables with an Alembic migration and query indexes.
+- Added case search, status/priority filters, pagination, assignment, lifecycle metadata and audit history.
+- Added administrator user provisioning, activation/role updates and temporary password reset.
+- Added a same-origin FastAPI service, PostgreSQL Docker Compose stack, readiness checks and interactive first-administrator bootstrap.
+- Added browser sign-in, password-change, case register and user administration interfaces.
+- Added SQLite authorization tests and PostgreSQL persistence integration testing in GitHub Actions.
+
 ## 1.1.2 — 2026-12-26
 
 - Moved Monte Carlo scenario runs and retirement drawdown simulations into a browser worker to keep the interface responsive.

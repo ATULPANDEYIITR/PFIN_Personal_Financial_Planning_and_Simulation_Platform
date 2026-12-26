@@ -238,3 +238,116 @@ td:first-child { color: var(--accent); }
   .retirement-results { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .retirement-results article span { min-height: 30px; }
 }
+
+/* Named-user authentication and investigation workspace */
+[hidden] { display: none !important; }
+.auth-gate {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 28px 18px;
+  background: radial-gradient(ellipse at 75% 10%, rgba(73,98,190,.19), transparent 34rem), var(--bg);
+}
+.auth-card {
+  width: min(460px, 100%);
+  padding: clamp(24px, 5vw, 38px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: rgba(18,29,45,.96);
+  box-shadow: 0 22px 70px rgba(0,0,0,.32);
+}
+.auth-brand { margin-bottom: 34px; }
+.auth-card h1 { margin: 0; font-size: clamp(30px, 5vw, 42px); letter-spacing: -.04em; line-height: 1.12; }
+.auth-description { margin: 12px 0 24px; color: var(--muted); }
+.auth-form { display: grid; gap: 14px; }
+.auth-form label, .case-form label, .case-filter-grid label, .user-create-grid label {
+  display: block;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.auth-form input, .case-form input, .case-form textarea, .case-form select,
+.case-filter-grid input, .case-filter-grid select, .user-create-grid input, .user-create-grid select,
+.user-admin-panel td input, .user-admin-panel td select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid rgba(172,193,219,.2);
+  border-radius: 7px;
+  color: var(--text);
+  background: rgba(7,14,25,.72);
+  font: inherit;
+}
+.auth-form textarea, .case-form textarea { resize: vertical; line-height: 1.5; }
+.auth-form button { min-height: 44px; margin-top: 5px; }
+.auth-form input:focus-visible, .auth-form textarea:focus-visible,
+.case-form input:focus-visible, .case-form textarea:focus-visible,
+.case-form select:focus-visible, .case-filter-grid input:focus-visible,
+.case-filter-grid select:focus-visible, .user-create-grid input:focus-visible,
+.user-create-grid select:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+.auth-form[hidden] { display: none !important; }
+.auth-card .status-message { min-height: 20px; margin-top: 16px; }
+.app-nav { display: flex; align-items: center; gap: 8px; }
+.app-nav .button { min-height: 34px; padding: 7px 10px; font-size: 11px; }
+.session-user { color: var(--text); font-size: 11px; white-space: nowrap; }
+.case-workspace { margin: 18px 0 30px; }
+.case-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin: 16px 0 20px; }
+.case-heading h2 { margin: 0; font-size: clamp(28px, 3.5vw, 38px); letter-spacing: -.04em; }
+.case-subtitle { margin: 7px 0 0; color: var(--muted); }
+.case-count { color: var(--accent); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.case-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(290px, .8fr); gap: 16px; align-items: start; }
+.case-list-panel, .case-form-panel, .case-empty, .user-admin-panel { min-width: 0; padding: 20px; }
+.case-filter-grid { display: grid; grid-template-columns: minmax(160px,2fr) repeat(2,minmax(120px,1fr)) auto; gap: 10px; align-items: end; margin-top: 14px; }
+.case-filter-grid button { min-height: 40px; }
+.case-table { min-width: 650px; }
+.case-table td { vertical-align: middle; }
+.case-number, .case-title { display: block; }
+.case-number { color: var(--accent); font-size: 10px; letter-spacing: .04em; }
+.case-title { margin-top: 3px; color: var(--text); font-size: 12px; text-transform: none; }
+.case-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; color: var(--muted); font-size: 11px; }
+.case-pagination .button { min-height: 33px; padding: 6px 10px; }
+.case-side-column { display: grid; gap: 16px; min-width: 0; }
+.case-form { display: grid; gap: 12px; margin-top: 13px; }
+.case-form button { min-height: 40px; }
+.case-field-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.case-empty h3 { margin: 4px 0 8px; font-size: 17px; }
+.case-empty p { margin: 0; color: var(--muted); }
+.case-events { margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--border); }
+.case-events h4 { margin: 0 0 8px; color: var(--text); font-size: 13px; }
+.case-events ol { display: grid; gap: 9px; margin: 0; padding-left: 18px; }
+.case-events li { color: var(--muted); font-size: 11px; }
+.case-events li strong, .event-meta { display: block; }
+.case-events li strong { color: var(--text); text-transform: capitalize; }
+.event-meta { margin-top: 2px; color: var(--subtle); }
+.user-admin-panel { margin-top: 16px; }
+.user-create-grid { display: grid; grid-template-columns: 1.2fr 1.4fr 1.4fr 1fr auto; gap: 10px; align-items: end; margin-top: 14px; }
+.user-create-grid button { min-height: 40px; }
+.user-admin-panel table { min-width: 760px; margin-top: 12px; }
+.user-admin-panel td input, .user-admin-panel td select { min-height: 34px; margin: 0 0 5px; font-size: 11px; }
+.compact-button { min-height: 29px !important; margin: 2px 3px 2px 0; padding: 5px 8px !important; font-size: 10px !important; white-space: nowrap; }
+.user-admin-panel .field-note { margin-top: 10px; }
+#app-shell[data-view="cases"] .hero,
+#app-shell[data-view="cases"] .workspace-heading,
+#app-shell[data-view="cases"] .workspace-grid,
+#app-shell[data-view="cases"] .advanced-section,
+#app-shell[data-view="cases"] .disclosure-panel { display: none !important; }
+#app-shell[data-view="dashboard"] #case-workspace { display: none !important; }
+
+@media (max-width: 1050px) {
+  .case-layout { grid-template-columns: 1fr; }
+  .user-create-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .user-create-grid button { grid-column: auto; }
+  .case-filter-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 650px) {
+  .topbar { height: auto; min-height: 72px; align-items: flex-start; flex-direction: column; gap: 10px; padding-top: 14px; padding-bottom: 14px; }
+  .app-nav { flex-wrap: wrap; }
+  .session-user { width: 100%; }
+  .case-heading { align-items: flex-start; flex-direction: column; }
+  .case-list-panel, .case-form-panel, .case-empty, .user-admin-panel { padding: 15px; }
+  .case-filter-grid, .user-create-grid { grid-template-columns: 1fr; }
+  .case-field-row { grid-template-columns: 1fr 1fr; }
+}

@@ -1,9 +1,9 @@
 {
   "name": "pfin-personal-financial-planning-simulation",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
-  "description": "Dependency-free browser simulation tests for PFIN",
+  "description": "PFIN browser workspace and authenticated case management tests",
   "scripts": {
     "test": "node --test web/*.test.js"
   },

@@ -16,15 +16,106 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
+  <section id="auth-gate" class="auth-gate" aria-labelledby="auth-gate-title">
+    <div class="auth-card">
+      <a class="brand auth-brand" href="#" aria-label="PFIN">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span><strong>PFIN</strong><small>SECURE INVESTIGATION WORKSPACE</small></span>
+      </a>
+      <p class="eyebrow">NAMED-USER ACCESS</p>
+      <h1 id="auth-gate-title">Sign in to PFIN.</h1>
+      <p class="auth-description">Use the account provisioned by your PFIN administrator.</p>
+      <form id="login-form" class="auth-form">
+        <label>Email address<input id="login-email" type="email" autocomplete="username" required maxlength="320"></label>
+        <label>Password<input id="login-password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <button class="button button-primary" id="login-submit" type="submit">Sign in</button>
+      </form>
+      <form id="password-change-form" class="auth-form" hidden>
+        <p class="status-message">Your account requires a password change before you can continue.</p>
+        <label>Current password<input id="current-password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <label>New password<input id="new-password" type="password" autocomplete="new-password" minlength="12" required maxlength="128"></label>
+        <label>Confirm new password<input id="confirm-password" type="password" autocomplete="new-password" minlength="12" required maxlength="128"></label>
+        <button class="button button-primary" type="submit">Change password and continue</button>
+      </form>
+      <p id="auth-message" class="status-message" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <div id="app-shell" data-view="dashboard" hidden>
   <header class="topbar">
     <a class="brand" href="#top" aria-label="PFIN home">
       <span class="brand-mark" aria-hidden="true">P</span>
       <span><strong>PFIN</strong><small>PERSONAL FINANCE LAB</small></span>
     </a>
-    <div class="topbar-meta"><span class="privacy-dot" aria-hidden="true"></span> Private by design <span class="meta-divider">/</span> Runs locally</div>
+    <nav class="topbar-meta app-nav" aria-label="Workspace navigation">
+      <button class="button button-quiet" id="show-dashboard" type="button">Financial planning</button>
+      <button class="button button-quiet" id="show-cases" type="button">Investigation cases</button>
+      <span class="meta-divider" aria-hidden="true">/</span>
+      <span id="session-user" class="session-user"></span>
+      <button class="button button-outline" id="logout-button" type="button">Sign out</button>
+    </nav>
   </header>
 
   <main id="top" class="page-shell">
+    <section id="case-workspace" class="case-workspace" hidden aria-labelledby="case-workspace-title">
+      <div class="case-heading">
+        <div><p class="eyebrow">SECURE RECORDS</p><h2 id="case-workspace-title">Investigation cases</h2><p class="case-subtitle">Controlled case records, assignment, status and auditable activity.</p></div>
+        <span id="case-count" class="case-count">0 cases</span>
+      </div>
+      <div class="case-layout">
+        <section class="panel case-list-panel" aria-labelledby="case-list-title">
+          <div class="panel-heading"><div><p class="eyebrow">REGISTER</p><h3 id="case-list-title">Case register</h3></div></div>
+          <form id="case-search-form" class="case-filter-grid">
+            <label>Search<input id="case-search" type="search" maxlength="100" placeholder="Case number, title or summary"></label>
+            <label>Status<select id="case-status-filter"><option value="">All statuses</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="on_hold">On hold</option><option value="closed">Closed</option></select></label>
+            <label>Priority<select id="case-priority-filter"><option value="">All priorities</option><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="critical">Critical</option></select></label>
+            <button class="button button-outline" type="submit">Apply filters</button>
+          </form>
+          <div class="table-scroll"><table class="advanced-table case-table"><thead><tr><th scope="col">Case</th><th scope="col">Status</th><th scope="col">Priority</th><th scope="col">Assigned to</th><th scope="col">Updated</th><th scope="col">Open</th></tr></thead><tbody id="case-list"></tbody></table></div>
+          <div class="case-pagination"><button class="button button-quiet" id="case-prev" type="button" disabled>Previous</button><span id="case-page-label">Page 1</span><button class="button button-quiet" id="case-next" type="button" disabled>Next</button></div>
+          <p id="case-list-message" class="status-message" role="status" aria-live="polite"></p>
+        </section>
+        <section class="case-side-column">
+          <section id="case-create-panel" class="panel case-form-panel" aria-labelledby="case-create-title">
+            <div class="panel-heading"><div><p class="eyebrow">NEW RECORD</p><h3 id="case-create-title">Create a case</h3></div></div>
+            <form id="case-create-form" class="case-form">
+              <label>Case title<input id="case-title" type="text" minlength="3" maxlength="160" required></label>
+              <label>Summary<input id="case-summary" type="text" maxlength="500"></label>
+              <label>Description<textarea id="case-description" rows="4" maxlength="12000"></textarea></label>
+              <div class="case-field-row"><label>Priority<select id="case-priority"><option value="normal">Normal</option><option value="low">Low</option><option value="high">High</option><option value="critical">Critical</option></select></label><label id="case-assignee-label" hidden>Assign to<select id="case-assignee"><option value="">Unassigned</option></select></label></div>
+              <button class="button button-primary" type="submit">Create investigation case</button>
+            </form>
+            <p id="case-create-message" class="status-message" role="status" aria-live="polite"></p>
+          </section>
+          <section id="case-detail" class="panel case-form-panel" aria-labelledby="case-detail-title" hidden>
+            <div class="panel-heading"><div><p class="eyebrow">CASE DETAIL</p><h3 id="case-detail-title">Selected case</h3></div><span id="case-detail-number" class="case-count"></span></div>
+            <form id="case-detail-form" class="case-form">
+              <label>Title<input id="detail-title" type="text" minlength="3" maxlength="160" required></label>
+              <label>Summary<input id="detail-summary" type="text" maxlength="500"></label>
+              <label>Description<textarea id="detail-description" rows="5" maxlength="12000"></textarea></label>
+              <div class="case-field-row"><label>Status<select id="detail-status"><option value="open">Open</option><option value="in_progress">In progress</option><option value="on_hold">On hold</option><option value="closed">Closed</option></select></label><label>Priority<select id="detail-priority"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="critical">Critical</option></select></label></div>
+              <label id="detail-assignee-label" hidden>Assigned to<select id="detail-assignee"><option value="">Unassigned</option></select></label>
+              <button class="button button-primary" id="detail-update-button" type="submit">Save case changes</button>
+            </form>
+            <p id="case-detail-message" class="status-message" role="status" aria-live="polite"></p>
+            <div class="case-events"><h4>Activity history</h4><ol id="case-events"></ol></div>
+          </section>
+          <section id="case-detail-empty" class="panel case-empty"><p class="eyebrow">CASE DETAIL</p><h3>Select a case to inspect its history.</h3><p>Case access follows your role and assignment.</p></section>
+        </section>
+      </div>
+      <section id="user-admin-panel" class="panel user-admin-panel" aria-labelledby="user-admin-title" hidden>
+        <div class="panel-heading"><div><p class="eyebrow">ACCESS CONTROL</p><h3 id="user-admin-title">Named users and roles</h3></div></div>
+        <form id="user-create-form" class="user-create-grid">
+          <label>Full name<input id="user-display-name" type="text" minlength="2" maxlength="100" required></label>
+          <label>Email<input id="user-email" type="email" maxlength="320" required></label>
+          <label>Temporary password<input id="user-temporary-password" type="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>
+          <label>Role<select id="user-role"><option value="investigator">Investigator</option><option value="viewer">Viewer</option><option value="admin">Administrator</option></select></label>
+          <button class="button button-primary" type="submit">Create named user</button>
+        </form>
+        <p class="field-note">New users must change their temporary password at first sign-in.</p>
+        <p id="user-admin-message" class="status-message" role="status" aria-live="polite"></p>
+        <div class="table-scroll"><table class="advanced-table"><thead><tr><th scope="col">User</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Temporary password reset</th></tr></thead><tbody id="user-list"></tbody></table></div>
+      </section>
+    </section>
     <section class="hero">
       <div class="hero-copy">
         <p class="eyebrow">PLAN WITH CLARITY</p>
@@ -239,10 +330,11 @@
     <section class="disclosure-panel" aria-labelledby="disclosure-title">
       <span class="disclosure-mark" aria-hidden="true">i</span>
       <div><h3 id="disclosure-title">Understand the model</h3><p>PFIN is an educational planning and scenario-analysis tool. It uses simplified random monthly returns, constant contributions and user-entered assumptions. Debt projections assume a fixed APR and constant minimum payment. Real markets, taxes, personal circumstances, inflation and lender terms can behave differently. Results are not forecasts, investment recommendations or financial advice.</p></div>
-      <div class="privacy-note"><strong>Private by design</strong><span>Calculations run in your browser. Saving uses this device's local storage. No account or external API is required.</span></div>
+      <div class="privacy-note"><strong>Local calculations · controlled case access</strong><span>Financial projections run in your browser. Signed-in case records are stored by the PFIN PostgreSQL service and are not available offline.</span></div>
     </section>
   </main>
 
   <footer class="footer"><span>PFIN · PERSONAL FINANCIAL PLANNING &amp; SIMULATION</span><span>Transparent assumptions. Reproducible scenarios.</span></footer>
+  </div>
 </body>
 </html>
