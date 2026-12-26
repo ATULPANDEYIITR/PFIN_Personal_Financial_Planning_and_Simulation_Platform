@@ -20,7 +20,9 @@ def calculate_advanced_plan(raw: Mapping[str, Any]) -> dict[str, Any]:
     if unknown:
         raise ValueError("Unknown advanced plan field(s): " + ", ".join(sorted(map(str, unknown))))
     if not any(key in raw for key in ("goal", "emergency_fund", "debts", "retirement")):
-        raise ValueError("Provide at least one of goal, emergency_fund or debts")
+        raise ValueError("Provide at least one of goal, emergency_fund, debts or retirement")
+    if ("extra_monthly_payment" in raw or "months_limit" in raw) and "debts" not in raw:
+        raise ValueError("extra_monthly_payment and months_limit require a debts list")
 
     result: dict[str, Any] = {}
     if "goal" in raw:
@@ -53,15 +55,13 @@ def calculate_advanced_plan(raw: Mapping[str, Any]) -> dict[str, Any]:
             result["retirement"] = simulate_retirement_drawdown(**raw["retirement"])
         except TypeError as exc:
             raise ValueError(f"Invalid retirement fields: {exc}") from exc
-    elif "extra_monthly_payment" in raw or "months_limit" in raw:
-        raise ValueError("extra_monthly_payment and months_limit require a debts list")
     return result
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pfin-planning",
-        description="Run goal, emergency-reserve and debt-payoff calculators from JSON.",
+        description="Run goal, emergency-reserve, debt-payoff and retirement drawdown calculators from JSON.",
     )
     parser.add_argument("--input", default="examples/advanced_plan.json", help="Advanced plan JSON file")
     parser.add_argument("--output", help="Optional output JSON file; stdout is used when omitted")
