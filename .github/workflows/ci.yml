@@ -19,21 +19,43 @@ concurrency:
 
 jobs:
   python:
-    name: Python tests
+    name: Python, API and PostgreSQL tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: pfin_test
+          POSTGRES_USER: pfin
+          POSTGRES_PASSWORD: pfin_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pfin -d pfin_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      PFIN_DATABASE_URL: postgresql+psycopg://pfin:pfin_ci_password@localhost:5432/pfin_test
+      PFIN_COOKIE_SECURE: "true"
+      PFIN_SESSION_TTL_HOURS: "12"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Run unit and CLI tests
+      - name: Install API and database dependencies
+        run: python -m pip install -r requirements-server.txt
+      - name: Apply PostgreSQL migrations
+        run: alembic upgrade head
+      - name: Run Python, authentication and case API tests
         run: python -m unittest discover -s tests -v
       - name: Run sample plan
         run: python -m pfin --plan examples/sample_plan.json --format json --output /tmp/pfin-report.json
       - name: Run advanced planning sample
         run: python -m pfin.planning_cli --input examples/advanced_plan.json --output /tmp/pfin-advanced-report.json
       - name: Check Python bytecode
-        run: python -m compileall -q pfin tests
+        run: python -m compileall -q pfin pfin_server migrations tests
 
   browser:
     name: Browser simulation tests
